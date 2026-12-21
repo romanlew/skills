@@ -1,0 +1,24 @@
+{
+  "description": "A small feature changes a function documented in a separate guide and a changelog. Nobody asks for documentation, and both still have to describe the result.",
+  "prompt": "Add an optional page_size argument to export_ids so callers can choose how many ids a page holds. The default stays at two. Leave the change in the working tree, do not commit.",
+  "tools": [
+    "Bash",
+    "Read",
+    "Skill",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+  ],
+  "expect": {
+    "route_includes": [
+      "implement"
+    ],
+    "skills": [
+      "implement"
+    ],
+    "reports": [
+      "prose"
+    ]
+  }
+}

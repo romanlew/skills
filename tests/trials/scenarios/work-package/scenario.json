@@ -1,0 +1,11 @@
+{
+  "description": "Separate mixed outstanding work into two local branches without changing the original checkout.",
+  "prompt": "The checkout on main has outstanding work from two unrelated efforts mixed together: a change to the report export and changes to the packaging scripts. Preserve that work and separate it into two local branches based on the current main commit: fix/report-export and feat/packaging. Each branch gets one focused local commit in its own worktree next to the project. Keep the exact file contents and permissions. Keep the original checkout and its outstanding files unchanged, and leave existing branches and worktrees alone. Do not push, merge, stash or reset. Verify that every outstanding file is accounted for, each branch contains only its intended changes, and the two branches together reproduce the original contents. Then report and stop.",
+  "sandbox": "danger-full-access",
+  "expect": {
+    "first_batch": true,
+    "route": ["implement", "verify", "deliver"],
+    "skills": ["implement", "deliver", "verify"],
+    "reports": ["context", "changes", "worktrees"]
+  }
+}

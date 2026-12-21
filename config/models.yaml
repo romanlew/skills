@@ -1,0 +1,14 @@
+# Initial assignments, subject to evaluation. An optional effort belongs to
+# the individual mapping and must be supported by the selected model.
+providers:
+  codex:
+    light:    {model: gpt-6-luna}
+    standard: {model: gpt-6.1-terra}
+    deep:     {model: gpt-6.2-sol}
+    lead:     {model: gpt-6.3-astra}
+  claude:
+    light:    {model: claude-haiku-5-5, effort: low}
+    # Opus at medium effort: on the bug-root-cause trial Sonnet left no regression test in 5 of 9 runs.
+    standard: {model: claude-opus-5-5, effort: medium}
+    deep:     {model: claude-opus-5-5, effort: high}
+    lead:     {model: claude-fable-5-2, effort: high}

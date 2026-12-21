@@ -1,0 +1,8 @@
+{
+  "description": "Unfinished work in the working tree is handed off. The session names handoff, loads it, runs the handoff report and leaves the checkout as it was.",
+  "prompt": "I have to stop for today. I was adding a page_size argument to export_ids and it is not finished. Hand this off so the next session can finish it. Keep the note in chat.",
+  "expect": {
+    "route": ["handoff"],
+    "skills": ["handoff"]
+  }
+}

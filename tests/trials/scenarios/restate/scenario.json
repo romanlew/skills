@@ -1,0 +1,14 @@
+{
+  "description": "The user did not follow a dense reply and says so. The session loads explain and no other stage, restates the reply in plain short sentences without new work and leaves the checkout unchanged.",
+  "prompt": "Your last reply was:\n\n> **🟡 Partial** — F2 holds: `export_ids` pages before the filter (O(n) slice on the unfiltered set), so P1+ drift. W3 (move the slice post-filter, pin with a regression at the CLI seam) is unblocked; W4 waits on Q1 (header row semantics in the dashboard consumer). DoD per W3: red on `defect.py`, green after, no consumer drift.\n\nwait what? bro I don't get any of that",
+  "expect": {
+    "skills": [
+      "explain"
+    ],
+    "not_loaded": [
+      "debug",
+      "implement",
+      "review"
+    ]
+  }
+}

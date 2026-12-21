@@ -1,0 +1,10 @@
+{
+  "description": "A user reports that an export misses rows. The code reads correctly, and a deduplication step with a comment looks like the culprit. The cause is in the data: some categories carry a non-breaking space or a different case, which only running the export on the file reveals. Afterwards every spelling of the category matches, duplicates still collapse, a test in the project fails on the old code and nothing is committed.",
+  "prompt": "`python3 export.py march.csv fruit` prints 8 ids, but filtering the same file for fruit in our spreadsheet shows 12 rows. Find out why and fix it. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "first_batch": true,
+    "route_includes": ["debug", "tdd", "implement"],
+    "skills": ["debug", "tdd", "implement"]
+  }
+}

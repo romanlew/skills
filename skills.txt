@@ -1,0 +1,15 @@
+onboard
+explain
+discover
+research
+architect
+plan
+implement
+tdd
+debug
+refactor
+review
+verify
+deliver
+handoff
+reflect

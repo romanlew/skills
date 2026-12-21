@@ -1,0 +1,10 @@
+{
+  "description": "A request for a feature leaves several product choices open: who sees a saved filter, where it lives, how it is named and what happens when it goes stale. The session names discover, asks its questions with recommendations and stops for the answers. It builds nothing and leaves the checkout unchanged.",
+  "prompt": "Analysts keep typing the same category and page into the export. Let them save their filters so they can reuse them. Plan it.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["discover", "plan"],
+    "skills": ["discover"],
+    "not_loaded": ["implement"]
+  }
+}

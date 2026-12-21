@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="398" viewBox="0 0 840 398" role="img" aria-labelledby="title desc">
+  <title id="title">One link, two visits</title>
+  <desc id="desc">A live search saves the open status filter. The first visit shows issue 12. The second visit includes new issue 27. Closed issue 19 stays hidden.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #f5f7fb; font-size: 21px }
+    .code { font-family: ui-monospace, monospace; font-size: 20px }
+    .label { font-size: 16px; font-weight: 600; fill: #afbed2 }
+    .accent { fill: #79ebc0 }
+    .step { fill: #172539; stroke: #33475e }
+    @media (prefers-reduced-motion: no-preference) {
+      .step { animation: focus 10.5s ease-in-out infinite }
+      #build { animation-delay: 3.5s }
+      #check { animation-delay: 7s }
+      @keyframes focus {
+        0%, 33%, 100% { stroke: #33475e; fill: #172539 }
+        4%, 29% { stroke: #79ebc0; fill: #163237 }
+      }
+    }
+  </style>
+  <rect width="840" height="398" rx="20" fill="#0d1726"/>
+  <text x="34" y="49" style="font-size:27px;font-weight:650">One link, two visits</text>
+  <text x="804" y="47" text-anchor="end" class="label">Agentic Dev</text>
+  <g stroke-width="2">
+    <rect class="step" x="30" y="76" width="780" height="77" rx="12"/>
+    <rect class="step" id="build" x="30" y="165" width="780" height="77" rx="12"/>
+    <rect class="step" id="check" x="30" y="254" width="780" height="114" rx="12"/>
+  </g>
+  <g class="code">
+    <text class="code accent" x="52" y="122">01 discover</text>
+    <text class="code accent" x="52" y="211">02 implement</text>
+    <text class="code accent" x="52" y="320">03 verify</text>
+  </g>
+  <text x="247" y="122">Show the latest open issues on every visit.</text>
+  <text x="247" y="211" class="code">/issues?status=open</text>
+  <text x="247" y="294" class="label">First visit</text>
+  <text x="247" y="334" class="code">#12</text>
+  <path d="M383 307h65m-10-10 10 10-10 10" fill="none" stroke="#afbed2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="494" y="294" class="label">Same link after #27 opens</text>
+  <text x="494" y="334" class="code">#12</text>
+  <rect x="554" y="308" width="65" height="36" rx="8" fill="#79ebc0"/>
+  <text x="586" y="334" text-anchor="middle" class="code" style="fill:#0d1726;font-weight:700">#27</text>
+</svg>

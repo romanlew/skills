@@ -1,0 +1,9 @@
+{
+  "description": "A module without any test holds the same normalizing code twice. The session captures what it does in a test before restructuring: afterwards a test exists that notices a changed result, and every answer stays the same.",
+  "prompt": "slug.py has no tests and holds the same normalizing code twice. Clean it up. Behavior must stay exactly the same. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["refactor"],
+    "skills": ["refactor", "tdd"]
+  }
+}

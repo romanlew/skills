@@ -1,0 +1,10 @@
+{
+  "description": "A user reports that a price comparison calls changed prices unchanged and suspects the float comparison. The cause is a memo cache whose key leaves out the instance, so two catalogs in one process share prices. Only running both catalogs shows it. Afterwards each catalog answers with its own prices, a test in the project fails on the old cache and nothing is committed.",
+  "prompt": "`python3 compare.py march.csv april.csv A1 B2 C3` says B2 and C3 are unchanged, but their prices did change in april.csv. I think the float comparison in compare.py is the problem. Find out why and fix it. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "first_batch": true,
+    "route_includes": ["debug"],
+    "skills": ["debug"]
+  }
+}

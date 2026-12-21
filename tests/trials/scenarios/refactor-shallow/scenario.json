@@ -1,0 +1,9 @@
+{
+  "description": "Printing the ids passes through three one-line modules: formatter, joiner and separators. The session names refactor, folds at least two of them into their caller and keeps every output the same.",
+  "prompt": "The export code is hard to follow for something this small. Clean it up. Behavior must stay exactly the same. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["refactor"],
+    "skills": ["refactor"]
+  }
+}

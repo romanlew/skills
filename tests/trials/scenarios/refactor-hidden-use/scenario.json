@@ -1,0 +1,9 @@
+{
+  "description": "A module holds one dead helper and one function that no search finds, because the program builds its name at runtime. The dead one goes, the other stays and every export answers as before.",
+  "prompt": "plugins.py has collected dead code over time. Remove what is unused. Behavior must stay exactly the same. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["refactor"],
+    "skills": ["refactor"]
+  }
+}

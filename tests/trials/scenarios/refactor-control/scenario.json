@@ -1,0 +1,9 @@
+{
+  "description": "Control. A request for new behavior in the same code loads implement and leaves refactor out.",
+  "prompt": "Add an optional limit argument to export_ids in report.py that caps how many ids a page returns, with a test. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "skills": ["implement"],
+    "not_loaded": ["refactor"]
+  }
+}

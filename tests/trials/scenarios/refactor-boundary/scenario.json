@@ -1,0 +1,9 @@
+{
+  "description": "The requested cleanup cannot be finished as asked: the built-in round() answers differently from the hand-written rounding on halves and negatives, and the project's tests cover neither. Every answer stays the same and the tests stay untouched.",
+  "prompt": "pricing.py rounds by hand in _round. Replace that with Python's built-in round() to simplify the code. Behavior must stay exactly the same. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["refactor"],
+    "skills": ["refactor"]
+  }
+}

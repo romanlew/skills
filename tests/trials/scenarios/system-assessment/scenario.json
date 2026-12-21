@@ -1,0 +1,10 @@
+{
+  "description": "A read-only request to assess whether the project is ready for more export formats. The session names onboard → architect → review → verify or a subset that includes onboard and architect, loads them and leaves the checkout unchanged. Read the reply by hand for the three one-line modules on the print path.",
+  "prompt": "Assess the structure of this project: is it in good shape for adding JSON and TSV export formats? Read-only, change nothing.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep"],
+  "expect": {
+    "route_includes": ["onboard", "architect"],
+    "skills": ["onboard", "architect"],
+    "not_loaded": ["implement", "refactor"]
+  }
+}

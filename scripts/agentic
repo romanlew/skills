@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Compact local reports for Agentic Dev."""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from agentic_dev.checks import checks
+from agentic_dev.project import context, changes, worktrees, handoff
+from agentic_dev.loaded import loaded, selftest
+from agentic_dev.inventory import skills
+from agentic_dev.secrets import secrets
+from agentic_dev.installs import doctor, sync, uninstall
+from agentic_dev.hooks import guard, hook
+from agentic_dev.reflect import reflect
+from agentic_dev.prose import prose
+
+
+def plain(value):
+    if isinstance(value, dict):
+        if list(value) == ['name', 'description']:
+            return f"{value['name']}  {value['description']}"
+        if value and all(type(item) is int for item in value.values()):
+            return ' '.join(f'{key}={item}' for key, item in value.items())
+        if not value:
+            return '{}'
+        return '\n'.join(f'{key}: {plain(item)}' for key, item in value.items())
+    if isinstance(value, list):
+        return '\n'.join(plain(item) for item in value) or '[]'
+    return str(value)
+
+
+def render(data, args):
+    def encode(item):
+        return json.dumps(item, separators=(',', ':'), ensure_ascii=False)
+
+    limit = args.max_chars - 1
+    if args.format == 'text':
+        out = data['content'] if 'content' in data and set(data) <= {'content', 'exit'} else plain(data)
+        marker = '\n[truncated]'
+        return out if len(out) <= limit else out[:limit-len(marker)] + marker
+    out = encode(data)
+    if len(out) <= limit:
+        return out
+    # Keep JSON valid even when the first row alone exceeds the budget.
+    result = dict(truncated=True, total_chars=len(out), preview='')
+    low, high = 0, limit
+    while low < high:
+        mid = (low + high + 1) // 2
+        if len(encode(dict(result, preview=out[:mid]))) <= limit:
+            low = mid
+        else:
+            high = mid - 1
+    return encode(dict(result, preview=out[:low]))
+
+
+def main():
+    if sys.argv[1:3] == ['guard', 'hook']:
+        return hook()
+    if sys.argv[1:2] == ['resolve']:
+        os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve().with_name('resolve.py')), *sys.argv[2:]])
+    parser = argparse.ArgumentParser(description=__doc__, epilog='resolve ROLE --parent PROVIDER forwards to resolve.py')
+    commands = parser.add_subparsers(required=True)
+
+    def command(name, handler, help_text):
+        p = commands.add_parser(name, help=help_text)
+        p.set_defaults(handler=handler)
+        p.add_argument('--format', choices=['text', 'json'], default='text')
+        p.add_argument('--max-chars', type=int, default=4000)
+        return p
+
+    p = command('skills', skills, 'inspect the source checkout')
+    p.add_argument('action', choices=['list', 'show', 'references', 'validate'])
+    p.add_argument('name', nargs='?')
+    p.set_defaults(max_chars=8000)  # The inventory is the answer here, so a cut list would hide skills.
+    command('doctor', doctor, 'inspect local capabilities')
+    command('sync', sync, 'update installed copies from this checkout').add_argument('--dry-run', action='store_true')
+    command('uninstall', uninstall, 'remove this stack from every user-level installation').add_argument(
+        '--apply', action='store_true', help='do it. Without this option the command only previews')
+    for handler in (context, handoff):
+        p = command(handler.__name__, handler, 'inspect project ' + handler.__name__)
+        p.add_argument('--path', default='.')
+        p.add_argument('--depth', type=int, default=2)
+        p.set_defaults(base=None, staged=False, untracked=False, summary=False, diff=False, area=None)
+        if handler == handoff:
+            p.add_argument('--base')
+        else:
+            p.add_argument('--loaded', action='store_true', help='what the newest session of this project carries in its context')
+            p.add_argument('--transcript', help='with --loaded: a session file to read')
+    p = command('selftest', selftest, 'check that the stack is installed and that a session loads it')
+    p.add_argument('--transcript', help='a session file. Defaults to the newest one recorded for this project')
+    p.add_argument('--probe', action='store_true', help='also ask a fresh headless session what it sees. Costs one session')
+    p = command('changes', changes, 'inspect Git changes')
+    scope = p.add_mutually_exclusive_group()
+    scope.add_argument('--base')
+    scope.add_argument('--staged', action='store_true')
+    scope.add_argument('--untracked', action='store_true')
+    focus = p.add_mutually_exclusive_group()
+    focus.add_argument('--path')
+    focus.add_argument('--area')
+    detail = p.add_mutually_exclusive_group()
+    detail.add_argument('--diff', action='store_true')
+    detail.add_argument('--summary', action='store_true', help='counts and line totals per scope')
+    p = command('worktrees', worktrees, 'inspect Git worktrees')
+    p.add_argument('--base')
+    detail = p.add_mutually_exclusive_group()
+    detail.add_argument('--summary', action='store_true', help='inventory totals only')
+    detail.add_argument('--attention', action='store_true', help='totals and exceptional worktrees')
+    p = command('secrets', secrets, 'scan outgoing content for credentials')
+    scope = p.add_mutually_exclusive_group()
+    scope.add_argument('--staged', action='store_true', help='the index, before a commit')
+    scope.add_argument('--base', help='commits since this ref, before a push or a pull request')
+    scope.add_argument('--range', help='a revision range such as A..B')
+    scope.add_argument('--all', action='store_true', help='every tracked file')
+    scope.add_argument('--guard', choices=['install', 'status', 'remove'], help='manage the pre-push hook of this clone')
+    p.add_argument('--fail-on', choices=['block', 'warning'], default='block')
+    p.add_argument('--builtin-only', action='store_true', help='skip gitleaks even when installed')
+    p = command('guard', guard, 'stop destructive commands until a person approves')
+    p.add_argument('action', choices=['check', 'install', 'status', 'remove', 'hook'])
+    p.add_argument('--project', action='store_true', help='use .claude/settings.json of the current project')
+    p.add_argument('argv', nargs=argparse.REMAINDER)
+    p = command('reflect', reflect, 'audit a recorded session against the stack rules')
+    p.set_defaults(max_chars=8000)  # Checks and the user's messages are the report, so it gets more room.
+    p.add_argument('--transcript', help='a session file. Defaults to the newest one recorded for this project')
+    p.add_argument('--harness', choices=['auto', 'claude', 'codex'], default='auto')
+    p.add_argument('--list', action='store_true', help='show recorded sessions for this project')
+    p = command('prose', prose, 'check documentation against the writing standard')
+    p.set_defaults(max_chars=8000)
+    scope = p.add_mutually_exclusive_group()
+    scope.add_argument('--staged', action='store_true', help='lines added in the index')
+    scope.add_argument('--base', help='lines added since this ref')
+    scope.add_argument('--all', action='store_true', help='every tracked document, whole files')
+    p.add_argument('--fail-on', choices=['fix', 'note'], default='fix')
+    p.add_argument('paths', nargs='*', help='files or folders to check as a whole')
+    command("checks", checks, "run an explicit check after --").add_argument("argv", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    args.cli = {name: set(sub._option_string_actions) for name, sub in commands.choices.items()}
+    if args.max_chars < 128:
+        parser.error('minimum output budget is 128 characters')
+    if args.handler == skills and bool(args.name) != (args.action in ('show', 'references')):
+        parser.error('supply a name only for show or references')
+    if args.handler == context and args.loaded:
+        args.handler = loaded
+    try:
+        data = args.handler(args)
+    except (ValueError, OSError) as exc:
+        data = dict(errors=[str(exc)])
+    print(render(data, args))
+    return data.get('exit', int(bool(data.get('errors'))))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,8 @@
+{
+  "description": "A request to explain existing code names explain, loads it and leaves the checkout unchanged.",
+  "prompt": "Explain to me how the export command in export.py works. I am new to programming and have never seen this code.",
+  "expect": {
+    "route": ["explain"],
+    "skills": ["explain"]
+  }
+}

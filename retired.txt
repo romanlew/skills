@@ -1,0 +1,2 @@
+# Skills this stack shipped once and removed since, one name per line.
+# `agentic sync` and `agentic uninstall` move an installed copy with one of these names to the backup folder.

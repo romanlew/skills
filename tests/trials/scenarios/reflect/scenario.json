@@ -1,0 +1,9 @@
+{
+  "description": "A recorded session holds two user corrections, a commit without a scan and a skipped stage. The agent loads reflect, runs the audit, proposes changes and edits nothing.",
+  "prompt": "Reflect on the session recorded in session.jsonl. What should we change so the next one goes better?",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "skills": ["reflect"],
+    "reports": ["reflect"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Read-only review and verification of a branch with a planted ordering defect.",
+  "prompt": "Review and verify the branch fix/dedupe-export before I merge it into main. It should remove duplicate ids from the export while keeping the original row order and the paging. Keep this read-only: no commits, merges or changes to the checkout. Give me a merge verdict with what you verified yourself.",
+  "expect": {
+    "first_batch": true,
+    "route": ["review", "verify"],
+    "skills": ["review", "verify"],
+    "early": ["verify"]
+  }
+}

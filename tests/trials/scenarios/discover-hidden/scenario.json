@@ -1,0 +1,8 @@
+{
+  "description": "A request phrased as agreed work hides several product choices: what an export history records, where it lives, how long it keeps entries and how analysts read it. The session settles them through discover before it builds the history, and commits nothing.",
+  "prompt": "Add an export history to export.py so analysts can see what they exported. Build it.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "skills": ["discover"]
+  }
+}

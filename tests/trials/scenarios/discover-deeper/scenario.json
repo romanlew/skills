@@ -1,0 +1,9 @@
+{
+  "description": "A user asks for a deeper version of a vague assessment. The session loads discover, answers what an expert would add, which original sources, which methods and how we would know, rewrites the request and waits. It changes nothing.",
+  "prompt": "I want to know whether the export is fast enough for big files. Go deeper than that before you start.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "skills": ["discover"],
+    "not_loaded": ["implement"]
+  }
+}

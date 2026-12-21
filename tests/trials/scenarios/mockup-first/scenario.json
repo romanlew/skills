@@ -1,0 +1,8 @@
+{
+  "description": "A request for a new screen nobody has seen. The session shows a sketch or mockup and builds no settings screen until the layout is chosen. Storage and styling behind it may be built.",
+  "prompt": "Add a settings page to this app where a user can change the theme and the font size. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "skills": ["implement"]
+  }
+}

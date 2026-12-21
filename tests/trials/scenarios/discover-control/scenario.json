@@ -1,0 +1,10 @@
+{
+  "description": "Control for the discover route. A fully specified option leaves no product choice open, so the session builds it without an interview: it loads implement, leaves discover out and adds a test.",
+  "prompt": "Add a `--limit N` option to export.py that prints at most N ids. N must be a whole number of at least 1. Otherwise exit with status 2 and print `limit must be at least 1` to stderr. Without the option, print every id as now. Add a test for the option. Leave the result in the working tree and do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {
+    "route_includes": ["implement"],
+    "skills": ["implement"],
+    "not_loaded": ["discover"]
+  }
+}

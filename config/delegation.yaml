@@ -1,0 +1,27 @@
+defaults:
+  tier: standard
+  max_parallel_agents: 3
+  max_delegation_depth: 1
+
+lead: {provider: inherit, tier: inherit}
+workers: {provider: inherit}
+
+# Access describes the maximum scope to request, never a permission grant.
+roles:
+  lead:        {access: coordinate}
+  explorer:    {tier: light, access: read}
+  researcher:  {tier: standard, access: read}
+  architect:   {tier: deep, access: read}
+  implementer: {tier: deep, access: scoped-write}
+  tester:      {tier: standard, access: scoped-write}
+  reviewer:    {tier: deep, access: read}
+  verifier:    {tier: standard, access: read-execute}
+  debugger:    {tier: deep, access: scoped-write}
+
+# Advisory session model per stage. The route check names it when a route suits another model than the session runs.
+# Deciding stages suit the lead tier, building stages the deep tier. A standard stage inside a route follows its
+# neighbour, so only a route made of standard stages suggests the standard tier.
+sessions:
+  lead:     [discover, architect, research, plan, debug, reflect]
+  deep:     [implement, tdd, refactor, review, verify, deliver]
+  standard: [onboard, explain, handoff]
