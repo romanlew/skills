@@ -321,6 +321,27 @@ class CodexCodeMode(unittest.TestCase):
 
 
 class Report(unittest.TestCase):
+    def test_summary_excludes_free_text_and_keeps_rule_names(self):
+        marker = 'private-example-734'
+        rows = [asked(f'No, use {marker} instead'), ran('agentic context'),
+                ran('cat .env'), ran(f'git commit -m {marker}')]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / f'{marker}.jsonl'
+            path.write_text('\n'.join(map(json.dumps, rows)) + '\n')
+            for fmt in ('text', 'json'):
+                with self.subTest(fmt=fmt):
+                    out = subprocess.run(CLI + ['reflect', '--summary', '--format', fmt, '--transcript', str(path)],
+                                         capture_output=True, text=True, cwd=folder)
+                    self.assertEqual(out.returncode, 0, out.stderr)
+                    self.assertNotIn(marker, out.stdout + out.stderr)
+                    self.assertNotIn('.env', out.stdout)
+                    self.assertIn('credential-read', out.stdout)
+                    self.assertIn('secrets-scan', out.stdout)
+                    if fmt == 'json':
+                        data = json.loads(out.stdout)
+                        self.assertEqual(data['corrections'], [1])
+                        self.assertEqual(data['activity']['commands'], 3)
+
     def test_secret_values_stay_out_of_the_report(self):
         token, word, third = 'tok_' + 'Zq9' * 8, 'Hunter2-' + 'x9' * 5, 'Pw-' + '7k' * 6
         rows = [asked(f'here is the env file:\nDB_PASSWORD={word}\nAPI_TOKEN={token}\nDEBUG=1'),

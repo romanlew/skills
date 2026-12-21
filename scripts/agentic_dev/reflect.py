@@ -211,12 +211,17 @@ def reflect(args):
         events = PARSERS[harness](lines)
     facts, checks = audit(events)
     asked = [event for event in events if event['kind'] == 'user']
-    said = [('! ' if CORRECTION.search(event['value']) else '') + shown(event['value'], 180) for event in asked]
     kinds = Counter(event['kind'] for event in events)
+    activity = dict(user_messages=kinds['user'], commands=kinds['command'], other_tools=kinds['tool'] + kinds['read'],
+                    failed_calls=kinds['error'])
+    if args.summary:
+        # Audit prefixes are fixed rule names. Never include the detail after the colon or any event text.
+        return dict(activity=activity, rules=list(dict.fromkeys(line.partition(':')[0] for line in checks)),
+                    corrections=[i for i, event in enumerate(asked, 1) if CORRECTION.search(event['value'])])
+    said = [('! ' if CORRECTION.search(event['value']) else '') + shown(event['value'], 180) for event in asked]
     return dict(
         session=f'{short(path)} ({harness})',
-        activity=dict(user_messages=kinds['user'], commands=kinds['command'], other_tools=kinds['tool'] + kinds['read'],
-                      failed_calls=kinds['error']),
+        activity=activity,
         # The newest route, as agentic handoff shows it. The list below holds the earlier ones.
         route=' → '.join(facts['routes'][-1]['route']) if facts['routes'] else 'none named',
         **(dict(routes=[f"{number}. {' → '.join(entry['route'])} · loaded {', '.join(entry['loaded']) or 'nothing new'}"

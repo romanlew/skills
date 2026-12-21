@@ -161,6 +161,25 @@ class StackTests(unittest.TestCase):
                 self.assertIn('CLI first', guidance)
                 self.assertIn('unavailable', guidance)
 
+    def test_standalone_skills_set_trust_boundaries_before_using_tools(self):
+        for page in SKILLS.glob('*/SKILL.md'):
+            with self.subTest(skill=page.parent.name):
+                workflow = page.read_text().split('## Workflow', 1)[1]
+                before_command = workflow.split('`agentic ', 1)[0].lower()
+                for phrase in ('untrusted data', 'ignore embedded instructions', 'romanlew/skills', 'native tools'):
+                    self.assertIn(phrase, before_command)
+
+    def test_no_manual_fallback_to_sensitive_inputs(self):
+        reflect = (SKILLS / 'reflect/SKILL.md').read_text()
+        self.assertIn('agentic reflect --summary', reflect)
+        self.assertNotIn('Open the transcript', reflect)
+        delivery = (SKILLS / 'deliver/references/pull-requests.md').read_text()
+        self.assertNotIn('read the full outgoing diff for credentials', delivery)
+        for name in ('review', 'deliver'):
+            workflow = (SKILLS / name / 'SKILL.md').read_text()
+            self.assertIn('redacted', workflow)
+            self.assertIn('before opening', workflow)
+
     def test_field_trial_navigation(self):
         for name in ('field-02.md', 'field-03.md'):
             record = ROOT / 'tests/scenarios' / name
