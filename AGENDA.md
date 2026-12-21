@@ -62,4 +62,5 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[refactor](skills/refactor/SKILL.md).** Restructuring with behavior held fixed: dependents mapped, the same checks before and after, behavior findings reported and left alone.
 - [x] **[Engineering principles](BOOTSTRAP.md#engineering-principles).** Apply the principles in each standalone skill and document a worked example in each guide.
 - [x] **[Beautify](skills/beautify/SKILL.md).** Assess existing interfaces, preview feature changes and check usability without losing actions.
-- [ ] Continue with evaluate. Reassess prototype and optimize after project trials.
+- [x] **[Evaluate](skills/evaluate/SKILL.md).** Rank improvements to an existing product or workflow and define how to measure the result.
+- [ ] Reassess prototype and optimize after project trials.

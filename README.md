@@ -35,11 +35,12 @@ Start a fresh session in your project and try the prompt above.
 **Model-invoked** means the agent picks a skill based on your request. For example, with the [shared workflow](docs/install.md#choose-your-agent-and-project), "Build the feature we agreed on" can start `implement → tdd → review → verify`.
 
 <details>
-<summary><strong>Understand a codebase</strong> · onboard, explain</summary>
+<summary><strong>Understand and assess existing work</strong> · onboard, explain, evaluate</summary>
 
 | Skill | User-invoked example | Model-invoked when… |
 |---|---|---|
 | [onboard](docs/onboard.md) | Use onboard to trace a search request to its tests. | A system assessment needs a map of the project. |
+| [evaluate](docs/evaluate.md) | Use evaluate to rank the biggest problems with our report exports. | You want to know what to improve first and how to measure the result. |
 | [explain](docs/explain.md) | Use explain to show how results get ranked. | You ask for a simpler explanation of an earlier answer. |
 
 </details>

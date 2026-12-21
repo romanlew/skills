@@ -22,6 +22,6 @@ roles:
 # Deciding stages suit the lead tier, building stages the deep tier. A standard stage inside a route follows its
 # neighbour, so only a route made of standard stages suggests the standard tier.
 sessions:
-  lead:     [discover, architect, research, plan, debug, reflect]
+  lead:     [evaluate, discover, architect, research, plan, debug, reflect]
   deep:     [beautify, implement, tdd, refactor, review, verify, deliver]
   standard: [onboard, explain, handoff]

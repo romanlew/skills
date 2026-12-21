@@ -1,5 +1,6 @@
 onboard
 explain
+evaluate
 discover
 research
 architect

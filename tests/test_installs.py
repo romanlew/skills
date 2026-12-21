@@ -41,6 +41,20 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         return json.loads(done.stdout)
 
+    def test_sync_adds_evaluate_to_an_existing_profile(self):
+        profile = self.install('.claude')
+        package = profile / 'skills/evaluate'
+        if package.exists():
+            shutil.rmtree(package)
+        page = profile / 'CLAUDE.md'
+        page.write_text(page.read_text().replace('evaluate, ', '') + '# Personal notes\n')
+        self.run_cli('sync')
+        self.assertIn('evaluate', page.read_text())
+        self.assertTrue(page.read_text().startswith('# Mine\n'))
+        self.assertTrue(page.read_text().endswith('# Personal notes\n'))
+        self.assertEqual((package / 'SKILL.md').read_bytes(), (ROOT / 'skills/evaluate/SKILL.md').read_bytes())
+        self.assertEqual(self.run_cli('sync')['changed'], 'nothing to update')
+
     def test_no_installation(self):
         data = self.run_cli('doctor')
         self.assertEqual(data['installations'], ['none found'])

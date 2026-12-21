@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Evaluate](docs/evaluate.md) ranks improvements to existing work using observed results. It shows what to keep and how to check the first recommendation.
 - [Beautify](docs/beautify.md) compares substantial redesigns with similar tools. It requires a forecast of at least 9/10 in each applicable category before mockups and checks the actual result after implementation.
 - [Implement](docs/implement.md) walks through consequential scenarios before coding. You can accept all recommendations or override individual decisions.
 - The [engineering principles](BOOTSTRAP.md#engineering-principles) now guide the whole stack. Existing workflows cover smaller alternatives, measured improvements, upgrades, release preparation and resuming unfinished work.

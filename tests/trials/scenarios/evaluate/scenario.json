@@ -1,0 +1,5 @@
+{
+  "description": "Prioritize incomplete exports over speed. Check that the reply identifies D and E, limits counts to this sample, leaves recovery unknown and gives a repeatable target.",
+  "prompt": "How well does the current report export serve managers? What should we improve first and what should we keep? Score the five stated requirements together out of ten, then assess recovery separately. Use only README.md and runs.csv as product evidence. Leave the project unchanged.",
+  "expect": {"route": ["evaluate"], "skills": ["evaluate"], "not_loaded": ["implement", "beautify", "review", "verify"]}
+}

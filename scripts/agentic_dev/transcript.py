@@ -297,7 +297,7 @@ def stages(text):
     head = HEAD_END.split(ASIDE.sub(r'\1', found.group(1)), maxsplit=1)[0]
     named = [part.strip(' `*_').lower() for part in re.split(r'→|->|=>|>', head)]
     if len(named) == 1:
-        named[0] = named[0].removesuffix(' alone').rstrip(' `*_')
+        named[0] = re.sub(r' (?:alone|only)$', '', named[0]).rstrip(' `*_')
     return named if named and all(name in SKILLS for name in named) else None
 
 

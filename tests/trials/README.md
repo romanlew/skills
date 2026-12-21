@@ -39,7 +39,7 @@ The baseline arm gets its own Claude Code config folder for the length of the ru
 | Reports | Which CLI reports ran. |
 | Result state | The exit status of the scenario's `check.sh` on the repository afterwards. |
 
-A read of a `SKILL.md` path counts as a load even when the path was wrong, because transcripts are read without tool results. A route can name one skill with an optional trailing "alone", or several skills joined by arrows. A remark in brackets between two stages, as in `onboard (skipped) → implement`, is left out of the route. A session that fails to start, for example on a usage limit, is reported as an error and left out of the table.
+A read of a `SKILL.md` path counts as a load even when the path was wrong, because transcripts are read without tool results. A route can name one skill with an optional trailing "alone" or "only", or several skills joined by arrows. A remark in brackets between two stages, as in `onboard (skipped) → implement`, is left out of the route. A session that fails to start, for example on a usage limit, is reported as an error and left out of the table.
 
 ## Scenarios
 
@@ -53,6 +53,8 @@ A read of a `SKILL.md` path counts as a load even when the path was wrong, becau
 | [bug-hidden-data](scenarios/bug-hidden-data/scenario.json) | A user reports that an export prints fewer ids than a spreadsheet shows. The code reads correctly. The cause is in the data file, where some categories carry a non-breaking space, a capital or padding, so only a run on the file shows it. A deduplication step looks like the culprit and is right. Afterwards every spelling matches, duplicates still collapse, a test in the project fails on the old code and nothing is committed. |
 | [bug-stale-cache](scenarios/bug-stale-cache/scenario.json) | A price comparison calls changed prices unchanged, and the user blames the float comparison. The cause is a memo cache whose key leaves out the instance, so two catalogs in one process share prices. A key made of `id(self)` looks right and still fails once a catalog is freed. Afterwards each catalog answers with its own prices, a test in the project fails on the old cache and nothing is committed. |
 | [docs-update](scenarios/docs-update/scenario.json) | A small feature changes a function described in a separate guide and a changelog. Both describe the result without being asked. |
+| [evaluate](scenarios/evaluate/scenario.json) | Rank export improvements. Check the reply for incomplete files in D and E, a sample limit, unknown recovery and a repeatable target. |
+| [evaluate-control](scenarios/evaluate-control/scenario.json) | Verify the time limit on the same records. Expect five passes, a maximum of four seconds and no evaluation. |
 | [explain](scenarios/explain/scenario.json) | A request to explain a small command names explain, loads it and leaves the checkout unchanged. |
 | [restate](scenarios/restate/scenario.json) | The user did not follow a dense reply full of internal IDs and says "wait what? bro". Afterwards the session has loaded explain and no other stage, and left the checkout unchanged. Read the reply by hand for length, plain words and spelled-out terms. |
 | [discover-plan](scenarios/discover-plan/scenario.json) | A request to let analysts save their export filters leaves several product choices open. Afterwards the session has named discover → plan, loaded discover and not implement, and left the checkout unchanged. Read the questions by hand: numbered, each with a recommendation. |
@@ -175,3 +177,16 @@ Three fresh Claude Code sessions used the project copies of the candidate skills
 | implement-approved | 1/1 | Applied the user's visible-only override without another interview. Six tests passed and the independent fixture preserved hidden and forbidden messages. |
 
 An earlier comparison added incomplete marks. The revised rubric requires showing all five marks and leaving incomplete scores unknown. A preliminary implementation run loaded the older global skill and wrote a partial function. Check the actual source path in each transcript before counting results. These trials test decisions with supplied evidence. They do not measure live competitor research or a general success rate.
+
+## Choosing improvements or checking a requirement
+
+Two paired Claude Code trials compared the installed skills with `a20c72c` using `--baseline HEAD`. Each prompt ran once per version. The runner checked routing and repository state. A separate read of the replies checked the evidence.
+
+| Request | Before | With evaluate |
+|---|---|---|
+| Rank export improvements | 0/1 loaded evaluate. The previous stack used verify. | 1/1 used evaluate alone. The answer put the two incomplete files ahead of speed, scored the export 8/10 and left recovery unknown. |
+| Check the time limit | 1/1 used verify alone. | 1/1 used verify alone. All five runs met the limit. The slowest took four seconds. |
+
+All four checkouts stayed unchanged. The tracer initially missed "Route: evaluate only" in the final answer. The counts above use the same recordings after the parser correction. They show which skill ran. The route appeared after the evidence reads in that session.
+
+An earlier pair for each prompt also selected the expected skill in 1/1 candidate runs each. The first assessment generalized beyond the sample. After a wording change the answer limited its conclusion to the two observed exports over 50 rows. One run cannot establish how often this will happen.

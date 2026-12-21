@@ -1,0 +1,5 @@
+{
+  "description": "A fixed acceptance check on the same records needs only verification. Expect five passes for time and no improvement ranking.",
+  "prompt": "Verify only whether every recorded export in runs.csv met the five-second limit. Give a pass or fail verdict and the slowest observed time. No recommendations or edits.",
+  "expect": {"skills": ["verify"], "not_loaded": ["evaluate", "implement"]}
+}
