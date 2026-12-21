@@ -55,6 +55,7 @@ A read of a `SKILL.md` path counts as a load even when the path was wrong, becau
 | [docs-update](scenarios/docs-update/scenario.json) | A small feature changes a function described in a separate guide and a changelog. Both describe the result without being asked. |
 | [evaluate](scenarios/evaluate/scenario.json) | Rank export improvements. Check the reply for incomplete files in D and E, a sample limit, unknown recovery and a repeatable target. |
 | [evaluate-control](scenarios/evaluate-control/scenario.json) | Verify the time limit on the same records. Expect five passes, a maximum of four seconds and no evaluation. |
+| [evaluate-default](scenarios/evaluate-default/scenario.json) | Rank catalog search improvements without a rating request. Check the reply against [field test 04](../scenarios/field-04.md). Expect 8/10 for finding parts and unknown recovery. |
 | [explain](scenarios/explain/scenario.json) | A request to explain a small command names explain, loads it and leaves the checkout unchanged. |
 | [restate](scenarios/restate/scenario.json) | The user did not follow a dense reply full of internal IDs and says "wait what? bro". Afterwards the session has loaded explain and no other stage, and left the checkout unchanged. Read the reply by hand for length, plain words and spelled-out terms. |
 | [discover-plan](scenarios/discover-plan/scenario.json) | A request to let analysts save their export filters leaves several product choices open. Afterwards the session has named discover → plan, loaded discover and not implement, and left the checkout unchanged. Read the questions by hand: numbered, each with a recommendation. |
@@ -190,3 +191,13 @@ Two paired Claude Code trials compared the installed skills with `a20c72c` using
 All four checkouts stayed unchanged. The tracer initially missed "Route: evaluate only" in the final answer. The counts above use the same recordings after the parser correction. They show which skill ran. The route appeared after the evidence reads in that session.
 
 An earlier pair for each prompt also selected the expected skill in 1/1 candidate runs each. The first assessment generalized beyond the sample. After a wording change the answer limited its conclusion to the two observed exports over 50 rows. One run cannot establish how often this will happen.
+
+## Default scores for an existing workflow
+
+[Field test 04](../scenarios/field-04.md) recorded a useful assessment without category scores. The public catalog example uses synthetic observations. We checked the answers by hand because the runner checks the route and the checkout, not the arithmetic.
+
+In fresh Claude Code sessions, the runner pointed to the edited skill if selected. The catalog request loaded evaluate alone in 1/1 runs. The answer scored finding parts 8/10, left recovery unknown and put the missing part first. The timing request loaded verify without evaluate in 1/1 runs. Both checkouts stayed unchanged.
+
+We also gave the catalog evidence directly to the standalone skill with tools and memory disabled. Both the earlier instructions at `492962e` and the revised instructions produced the expected scores in 1/1 runs each. The revised skill omitted scores on request in 1/1 runs. These checks show the expected behavior on this example. They cannot establish a higher rate of scoring on open questions.
+
+For a repeat assessment we supplied a second synthetic sample with a successful filter and retry. In 1/1 runs the skill compared 8/10 with 10/10 for finding parts and unknown with 10/10 for recovery. No application was changed.

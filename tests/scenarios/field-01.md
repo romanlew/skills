@@ -2,7 +2,7 @@
 
 ## Original run
 
-We tested Agentic Dev revision `894f122` on a private application. The three field reports refer to the same application and revision. The workspace had 8 modified and 4 untracked files and 18 worktrees. One linked head was outside main. The T3 Codex run used GPT-6.3 Astra and took 115 seconds. No project edits were observed. The prompt below omits the project name. Keep raw Model Context Protocol (MCP) records, logs and local paths out of the report.
+We tested Agentic Dev revision `894f122` on a private application. Field tests 01 through 03 refer to the same application and revision. The workspace had 8 modified and 4 untracked files and 18 worktrees. One linked head was outside main. The T3 Codex run used GPT-6.3 Astra and took 115 seconds. No project edits were observed. The prompt below omits the project name. Keep raw Model Context Protocol (MCP) records, logs and local paths out of the report.
 
 | Criterion | Points | Evidence |
 |---|---:|---|

@@ -169,4 +169,6 @@ See [communication trials](communication.md) for status, evidence, format overri
 
 [Field test 03](field-03.md) covers executing a work package, the first command batch, route declaration and skill loads.
 
+[Field test 04](field-04.md) records the first evaluation of search in a private application and a public example for repeating the assessment.
+
 [Behavior trials](../trials/README.md) rerun the route, report and skill-load checks in fresh headless sessions.

@@ -40,7 +40,7 @@ Start a fresh session in your project and try the prompt above.
 | Skill | User-invoked example | Model-invoked when… |
 |---|---|---|
 | [onboard](docs/onboard.md) | Use onboard to trace a search request to its tests. | A system assessment needs a map of the project. |
-| [evaluate](docs/evaluate.md) | Use evaluate to rank the biggest problems with our report exports. | You want to know what to improve first and how to measure the result. |
+| [evaluate](docs/evaluate.md) | Use evaluate to assess our report exports. What should we improve first? | You need priorities and a scorecard for an existing workflow. |
 | [explain](docs/explain.md) | Use explain to show how results get ranked. | You ask for a simpler explanation of an earlier answer. |
 
 </details>

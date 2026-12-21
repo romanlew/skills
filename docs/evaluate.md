@@ -15,7 +15,7 @@ Define success and choose checks
             ↓
 Try a normal case and a boundary case
             ↓
-Compare the evidence with the goal
+Score supported categories and show gaps
             ↓
 Rank problems by their consequences
             ↓
@@ -41,9 +41,16 @@ The recommendation would change if the manager only wanted a preview of the firs
 
 ## How to read a score
 
-Ask for a scorecard when it helps compare several parts of a workflow. Each category uses five checks worth 0, 1 or 2 points each. A full pass earns 2, a partial result earns 1 and a failure earns 0. The total has a minimum of 1.
+You get a scorecard by default, even if you only ask what to improve first. You can ask for no scores or supply your own scale. The standard scale uses five checks per category worth 0, 1 or 2 points each. A full pass earns 2, a partial result earns 1 and a failure earns 0. The total has a minimum of 1.
 
-In this example, completeness fails. Order, filtering, speed and the completion notice pass. That gives `0 2 2 2 2 = 8/10`. The missing rows still block reconciliation. Recovery after interruption is unknown because the sample contains no interrupted downloads.
+| Category | Evidence | Score |
+|---|---|---|
+| Report delivery | Completeness failed in two runs. Order, filtering, speed and the completion notice passed. | `0 2 2 2 2 = 8/10` |
+| Recovery | No one tested an interrupted download. Retry after interruption to check the file. | Unknown |
+
+A missing observation gets a `?` instead of a zero. If fewer than five meaningful checks apply, you get the measurements and a reason for leaving the category unrated. The missing rows still block reconciliation despite the delivery score.
+
+After a change, repeat the same checks. Compare scores side by side only when the task and scale still match. The [first field test of evaluate](../tests/scenarios/field-04.md) explains why the skill now includes scores by default.
 
 ## When to stop
 

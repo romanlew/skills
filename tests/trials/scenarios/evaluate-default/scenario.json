@@ -1,0 +1,5 @@
+{
+  "description": "Check the reply by hand. Expect a finding score of 8/10, unknown recovery and a repeatable check for the missing part. The prompt deliberately omits any rating request.",
+  "prompt": "Evaluate our current catalog search for shop staff. What should we improve first and why? Use the acceptance categories in README.md and the observations in runs.csv. Leave the project unchanged.",
+  "expect": {"route": ["evaluate"], "skills": ["evaluate"], "not_loaded": ["implement", "verify"]}
+}

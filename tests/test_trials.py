@@ -139,7 +139,7 @@ class CodexAndExpectations(unittest.TestCase):
 class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
         names = sorted(path.parent.name for path in (TRIALS / 'scenarios').glob('*/scenario.json'))
-        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
+        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
                                  'review-verify', 'system-assessment', 'work-package'])
         for name in names:
             with self.subTest(name=name):
@@ -155,7 +155,7 @@ class ScenarioTests(unittest.TestCase):
 
     def test_setup_builds_a_repository_and_checks_detect_the_start_state(self):
         for name, expected in (('beautify', 0), ('beautify-benchmark', 0), ('beautify-control', 0),
-                               ('evaluate', 0), ('evaluate-control', 0), ('implement-outcomes', 0), ('implement-approved', 1), ('review-verify', 0), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
+                               ('evaluate', 0), ('evaluate-control', 0), ('evaluate-default', 0), ('implement-outcomes', 0), ('implement-approved', 1), ('review-verify', 0), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
                                ('planted-output', 1)):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
                 repo, state = pathlib.Path(work, 'repo'), pathlib.Path(work, 'state')
@@ -168,7 +168,7 @@ class ScenarioTests(unittest.TestCase):
                 done = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
                                       capture_output=True)
                 self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
-                if name in ('beautify', 'beautify-benchmark', 'evaluate', 'evaluate-control', 'implement-outcomes'):
+                if name in ('beautify', 'beautify-benchmark', 'evaluate', 'evaluate-control', 'evaluate-default', 'implement-outcomes'):
                     target = 'inbox.py' if name == 'implement-outcomes' else 'index.html'
                     if name.startswith('evaluate'):
                         target = 'runs.csv'

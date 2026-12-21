@@ -204,7 +204,7 @@ class StackTests(unittest.TestCase):
             self.assertIn('before opening', workflow)
 
     def test_field_trial_navigation(self):
-        for name in ('field-02.md', 'field-03.md'):
+        for name in ('field-02.md', 'field-03.md', 'field-04.md'):
             record = ROOT / 'tests/scenarios' / name
             for page in [ROOT / 'AGENDA.md', ROOT / 'tests/scenarios/README.md']:
                 self.assertIn(record, links(page))

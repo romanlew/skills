@@ -32,6 +32,7 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[Field test 01](tests/scenarios/field-01.md).** Read-only onboarding, assessment and follow-up checks on a private application.
 - [x] **[Field test 02](tests/scenarios/field-02.md).** Stabilization assessment and AD-01 through AD-09 follow-up.
 - [x] **[Field test 03](tests/scenarios/field-03.md).** Work package execution. Route declaration and first-batch reports replayed on a fixture and confirmed on a real project. With the hooks installed, six replayed sessions loaded every named stage and no hook had to act. One of them loaded verify only after its checks.
+- [x] **[Field test 04](tests/scenarios/field-04.md).** Evaluated search on a private application. The trial exposed a gap in default scoring.
 - [ ] Take one real change from discovery through verification.
 - [ ] Repeat the same task on another harness or model. Compare correctness, context use and interventions.
 - [ ] Evaluate tier assignments against real tasks and check authorized model selection in each harness.

@@ -12,7 +12,7 @@ Start with the question you need answered. The examples follow a dashboard that 
 |---|---|---|
 | Where does this behavior live? | [Onboard](onboard.md) | A verified starting point or a handoff checked against current state |
 | How does this feature work? | [Explain](explain.md) | A traced example, the design trade-off and what the project actually records |
-| What should we improve first? | [Evaluate](evaluate.md) | Priorities backed by observations, what to keep and how to measure improvement |
+| What should we improve first? | [Evaluate](evaluate.md) | A category scorecard, priorities backed by observations and checks to repeat after a change |
 | What should the change do? | [Discover](discover.md) | The need, smaller alternatives, decisions and acceptance examples |
 | Which approach works under our constraints? | [Research](research.md) | A bounded experiment, comparison with the current approach and adoption decision |
 | Who owns the behavior and how should callers use it? | [Architect](architect.md) | An ownership decision and the simplest design that meets the constraints |
