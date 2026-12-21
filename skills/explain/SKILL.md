@@ -19,7 +19,7 @@ Use `agentic context` when the project is new to you. Reuse current evidence.
 2. **Pick one example.** Choose a small, concrete input with a visible result, such as "the user exports three fruit rows". Take it from a test or a fixture when one exists. The whole explanation follows this example.
 3. **Walk the path.** Start at the entry point and follow the example through every function that runs, in the order it runs, until the result is visible. Read each function yourself. Note where the data changes shape, where it leaves the process for a database, a file or another service, and where the path can branch.
 4. **Choose the stops.** Keep three to seven steps. A step stays when this sentence has a real ending: "Without this step the feature can no longer ...". Leave out a step that only logs, renames or passes a value along. A feature that needs more than seven stops is two features: explain the first and name the second.
-5. **Find the reasons.** For the design, use what the project records: comments, tests, decision records and the history of the files. Where nothing records a reason, say that the reason is not written down. Do not invent one.
+5. **Find the reasons.** For the design, use what the project records: comments, tests, decision records and the history of the files. Where nothing records a reason, say that the reason is not written down. Do not invent one. When a choice matters, contrast it with the simplest viable alternative. Show one example where the outcomes differ. Label your own inference and say what evidence would change it.
 6. **Write it for a beginner.** Follow the rules below and the order under Output.
 
 ## Plain words

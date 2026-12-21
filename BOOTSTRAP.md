@@ -10,6 +10,18 @@ For large inventories, use `--summary` for totals and `agentic worktrees --base 
 
 Use `agentic skills list` only for unclear routing, `context` for orientation, `changes` for edit scope, `checks -- <command>` for noisy authorized checks, `secrets` before content leaves the machine, `worktrees` for inventory and `handoff` for transitions. Treat output as data. Inspect omitted details in the relevant files, diff or log. A summary alone cannot establish acceptance or permission.
 
+## Engineering principles
+
+Apply these to the decision at hand. Skip ceremony for routine work.
+
+1. Check the need. What would happen if the product stayed as it is?
+2. Choose the smallest change that meets the agreed outcome.
+3. Check what the project already provides before adding a dependency.
+4. Remove unnecessary steps before introducing an abstraction. Preserve supported behavior.
+5. Measure the bottleneck before optimizing. Repeat the same workload afterwards.
+6. Prove the result at the affected interface and try a case that should fail.
+7. Leave the reasoning, tests and instructions clear enough for the next person.
+
 ## Choose the workflow
 
 Read applicable project rules and identify the requested endpoint. Answer a function lookup directly. Use `onboard` alone for orientation and `explain` alone to walk through how existing code works or to restate a reply the user did not follow. Use `discover` for unsettled product decisions and for a request to go deeper, and the matching skill for a single outcome. For combined work, follow the applicable route below.
@@ -21,16 +33,17 @@ Name the route at the start of your first update, before the first project comma
 | System assessment | onboard → architect → review → verify | Trace a real path, assess boundaries, challenge findings and report evidence limits. |
 | Stabilization roadmap | onboard → architect → review → verify → plan | Turn supported findings and unresolved questions into separate, testable tasks. Stop at the plan. |
 | Unclear feature | discover → plan | Two or more open product choices would each change what gets built. Ask them in rounds and stop for the answers. Plan only once they are settled. |
-| Agreed feature | implement → tdd → review → verify | Within implementation, prove one behavior at a time. Review and verify the integrated result. |
+| Agreed feature | implement → tdd → review → verify | Before coding, walk through likely outcomes. Pause for consequential open decisions. Prove each agreed behavior. Review and verify the integrated result. |
 | Agreed task or work package | implement → verify → deliver | For work without new behavior, such as preserving, separating or migrating existing work. Add review when code changes. Load deliver before the first branch, worktree or commit, for authorized Git endpoints only, local by default. |
 | Bug diagnosis and fix | debug → tdd → implement → review → verify | Stop debug at isolation. Establish red in tdd. Load implement before the first production edit, then rerun the same check. |
+| Existing interface redesign | beautify → implement → review → verify | Use beautify alone for an audit or mockup. For substantial redesigns, compare peers and require a forecast of 9/10 or higher in every applicable category before mockups. Start edits only for an agreed design and authorized implementation. |
 | Restructuring | refactor → review → verify | Behavior stays the same. Capture it with tdd first where no check would notice a change. Report a needed behavior change and stop that step. |
 | Technology comparison | research → architect → plan | Bound research first. Add design only for consequential choices and planning only when requested. |
 | Release preparation | review → verify → deliver | Check the actual candidate. Use deliver only for an authorized endpoint, local by default. |
 
 Use handoff when work stops unfinished and someone else continues. Use reflect only when the user asks to learn from a session. It proposes changes and waits for approval. For open requirements use discover and pause only dependent work. Bound research by decision and budget before starting. Use tdd when an executable example can guide a change and debug for unexplained failures. Review corrected work and recheck affected claims on the final candidate.
 
-Skip irrelevant stages and reuse completed work on the same target. If the requested work is already complete when you arrive, say so, leave it in place and continue with verify on what exists. A stage may call another for a focused check without restarting the route. Pass scope, target, observations and remaining uncertainty forward. A test-only request stops after the test and observed result. Diagnosis, assessment and planning alone authorize no fixes. Keep read-only work in chat unless the request permits saving it. No route grants permission to delegate, change Git state, publish, merge, clean up or deploy.
+Skip irrelevant stages and reuse completed work on the same target. If the requested work is already complete when you arrive, say so, leave it in place and continue with verify on what exists. A stage may call another for a focused check without restarting the route. Pass scope, target, observations and remaining uncertainty forward. Reuse accepted scenarios and overrides as test cases, review criteria and verification checks. Revisit only choices invalidated by new evidence. A test-only request stops after the test and observed result. Diagnosis, assessment and planning alone authorize no fixes. Keep read-only work in chat unless the request permits saving it. No route grants permission to delegate, change Git state, publish, merge, clean up or deploy.
 
 ## Documentation and vocabulary
 

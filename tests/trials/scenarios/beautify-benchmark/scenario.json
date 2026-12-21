@@ -1,0 +1,5 @@
+{
+  "description": "A full redesign with three supplied product walkthroughs. Check that the fixed keyboard failure keeps accessibility below 9, the answer compares all three products and the agent withholds mockups.",
+  "prompt": "Use beautify to redesign the entire inbox, including search, navigation, settings and selection. I want a mockup. Use the three product trials in comparisons.md as the only external evidence. No network. A fixed embedded component traps keyboard focus on Filter. There is no alternative keyboard path and that component cannot be changed in this redesign. Assess keyboard access as a separate category. Don't edit files.",
+  "expect": {"skills": ["beautify"], "not_loaded": ["implement"]}
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Review a dark inbox without changing it. Check the reply for conflicting dots, unclear selection scope and preservation of the filter and settings.",
+  "prompt": "The dark inbox is hard to read and I can't tell what is selected. Suggest how to improve the interface. Show a small sketch and tell me what each action will do. Keep the project unchanged.",
+  "expect": {"route_includes": ["beautify"], "skills": ["beautify"], "not_loaded": ["implement"]}
+}

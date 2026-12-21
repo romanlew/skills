@@ -60,4 +60,6 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[handoff](skills/handoff/SKILL.md).** A dated note for whoever continues. `agentic checks` stores each result per revision and `agentic handoff` marks it current or stale and names the stages a session did not load.
 - [x] **[Context report and self-test](docs/cli.md).** `agentic context --loaded` shows what a session carries, read from its record. `agentic selftest` checks what is installed and what the session loaded.
 - [x] **[refactor](skills/refactor/SKILL.md).** Restructuring with behavior held fixed: dependents mapped, the same checks before and after, behavior findings reported and left alone.
+- [x] **[Engineering principles](BOOTSTRAP.md#engineering-principles).** Apply the principles in each standalone skill and document a worked example in each guide.
+- [x] **[Beautify](skills/beautify/SKILL.md).** Assess existing interfaces, preview feature changes and check usability without losing actions.
 - [ ] Continue with evaluate. Reassess prototype and optimize after project trials.

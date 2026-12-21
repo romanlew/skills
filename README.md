@@ -45,13 +45,14 @@ Start a fresh session in your project and try the prompt above.
 </details>
 
 <details>
-<summary><strong>Design a feature</strong> · discover, research, architect, plan</summary>
+<summary><strong>Design a feature or improve an interface</strong> · discover, research, architect, plan, beautify</summary>
 
 | Skill | User-invoked example | Model-invoked when… |
 |---|---|---|
 | [discover](docs/discover.md) | Use discover to decide how sharing should work. | Open product choices would change the implementation. |
 | [research](docs/research.md) | Use research to compare two search engines on our data. | A technical choice needs evidence from sources or experiments. |
 | [architect](docs/architect.md) | Use architect to decide which service owns saved searches. | A design decision affects several parts of the system. |
+| [beautify](docs/beautify.md) | Use beautify to redesign search. Compare similar tools and score the proposal before showing mockups. | An existing screen needs clearer layout, states or controls. |
 | [plan](docs/plan.md) | Use plan to break the feature into tasks. | The work needs a sequence and a check for each step. |
 
 </details>
@@ -61,7 +62,7 @@ Start a fresh session in your project and try the prompt above.
 
 | Skill | User-invoked example | Model-invoked when… |
 |---|---|---|
-| [implement](docs/implement.md) | Use implement to build the agreed sharing flow. | A bug you asked to fix has a confirmed cause. |
+| [implement](docs/implement.md) | Use implement to build sharing. Flag any undecided outcomes first. | A bug you asked to fix has a confirmed cause. |
 | [tdd](docs/tdd.md) | Use tdd to write a failing test for expired links. | A test can guide the next change. |
 | [debug](docs/debug.md) | Use debug to find out why this link opens the wrong search. | A check fails for an unknown reason. |
 | [refactor](docs/refactor.md) | Use refactor to remove duplicate code without changing results. | An agreed change includes restructuring existing code. |
@@ -90,6 +91,8 @@ Start a fresh session in your project and try the prompt above.
 </details>
 
 ## Guides
+
+Read the [engineering principles](BOOTSTRAP.md#engineering-principles) behind the stack or see [how the source projects compare](docs/influences.md).
 
 - [Browse all skills and examples](docs/README.md)
 - [Set up shared workflows](docs/install.md) or [use T3 Code](docs/install.md#use-in-t3-code)

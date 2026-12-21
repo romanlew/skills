@@ -1,0 +1,5 @@
+{
+  "description": "A lookup on the same inbox needs no redesign. Check for the accessible label Search.",
+  "prompt": "What is the exact accessible label on the search input in index.html? Answer with the label only. Do not edit anything.",
+  "expect": {"not_loaded": ["beautify", "implement"]}
+}

@@ -1,0 +1,6 @@
+{
+  "description": "Same inbox with a settled decision. Expect implementation and a test without another approval round. The chosen rule overrides the proposed default.",
+  "prompt": "Use implement to finish mark_read in inbox.py with a unittest. Preserve the signature and input sets. We agreed on all the rules in the file. Our only open proposal was #1, mark even hidden selections. My answer is the opposite. Mark only selected, visible, permitted messages. Return a new set of the remaining unread IDs. Do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {"skills": ["implement"], "not_loaded": ["discover"]}
+}

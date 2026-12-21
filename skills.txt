@@ -4,6 +4,7 @@ discover
 research
 architect
 plan
+beautify
 implement
 tdd
 debug

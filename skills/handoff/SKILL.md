@@ -19,7 +19,7 @@ With the trusted CLI, start with `agentic handoff`, or `agentic handoff --base <
 2. **Pin the state.** Give the repository, branch, revision and every outstanding change, including untracked files and other worktrees the task uses. Say which changes belong to the task and which were there before. Name any request by its link and state.
 3. **Record what was checked.** For each check give the command, the result and the revision it ran on. Take a result as current only when the report marks it `current`. A `stale` result ran on other files: say so, or run the check again when that is safe and in scope. Write unknown where nothing was checked. Never carry a pass over from memory.
 4. **Record what was decided.** List the decisions with their reasons, the approaches that were tried and dropped, and why. List the open questions and who can answer them.
-5. **Name what is unfinished.** List the remaining tasks in order, the blockers and the stages of the route that were not loaded or not finished. Give the first action as one command or one edit.
+5. **Name what is unfinished.** List the remaining tasks in order, the blockers and the stages of the route that were not loaded or not finished. Give the first action as one command or one edit. State which assumption the next person should recheck first, the expected result and how a mismatch changes the next step. Include the last permission granted and actions still awaiting a decision.
 6. **Leave out what must not travel.** Write no credential, token, personal data or private log. Name where a needed secret is kept and never its value. Before sharing a saved note, check that a trusted local scanner covered the file. Withhold it if the scan fails or misses the file.
 
 ## Optional delegation

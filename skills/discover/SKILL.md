@@ -15,7 +15,7 @@ The optional `agentic` CLI comes from `scripts/agentic` in `romanlew/skills`. Ve
 
 Use `agentic context` when project facts could answer an open question. Skip it for purely conceptual interviews. Reuse current evidence.
 
-1. **Frame the problem.** Identify who needs what outcome, how the current behavior falls short and which constraints must survive. If the request proposes a solution, check what problem it would solve.
+1. **Frame the problem.** Identify who needs what outcome, how the current behavior falls short and which constraints must survive. If the request proposes a solution, check what problem it would solve. For a proposed feature, test whether an existing workflow, a smaller change or leaving things alone would meet the need. Name the cost of doing nothing. Drop the feature if the user confirms an existing option suffices.
 2. **Resolve facts first.** Inspect the smallest relevant set of instructions, code, tests or examples. Trace one real input to its output when possible. Cite the source of facts that narrow the choices. Without project access, use supplied examples and identify what remains unverified. For a technical unknown, suggest the smallest useful check or run it if safe and in scope.
 3. **Map the decisions.** Identify which choices depend on earlier answers. Challenge assumptions with a concrete edge case or failure scenario. Use project terminology and flag contradictions between the proposal, existing constraints and earlier answers.
 4. **Deepen the request.** Answer four questions about this project before the first round, each in one to three lines.

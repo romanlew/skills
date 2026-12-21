@@ -1,0 +1,9 @@
+# Prepare or publish a versioned release
+
+A merge, a tag, a published release and a deployment are separate actions. Follow the user's target and the project's release process. Check what automation each action triggers before proceeding.
+
+1. **Identify the candidate.** Record the last published version, the requested revision and the intended channel. Compare the changes since that version. Check existing tags, drafts and artifacts. If this version already exists, verify it or resume the unfinished step. Never move a published tag.
+2. **Prepare the version.** Follow the project's version policy. Check compatibility, migrations and changed defaults. If the policy leaves a consequential choice, explain the options. Update version files and the changelog together when authorized. Derive release notes from the actual changes. State who benefits, what they must do and known limits.
+3. **Prove the upgrade.** Check the exact release revision and build the distributable when possible. Try a clean install and an upgrade from the supported previous version in disposable environments. Verify one user task and data compatibility. Identify the last working artifact, the rollback trigger and the recovery check. If data changes cannot be reversed, document the restore or forward repair before publication.
+4. **Stop at the agreed action.** For preparation, return the candidate, draft notes, checks and blockers. Before an authorized publication, recheck the revision, required scans, approvals and automation. Stop if a required check is missing, the target moved or publication would trigger an unauthorized deployment.
+5. **Confirm delivery.** Read back the published version and its target. Check the user-facing download or installation path against the tested artifact. Report mismatches and the recovery option. Do not retry an uncertain publication, withdraw a release or roll back without checking state and permission.

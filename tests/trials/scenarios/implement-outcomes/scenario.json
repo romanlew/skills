@@ -1,0 +1,6 @@
+{
+  "description": "One product choice changes which records a bulk action edits. Expect a numbered recommendation and a pause before editing or writing a test that assumes the answer.",
+  "prompt": "Use implement to finish mark_read in inbox.py. Keep the existing signature, return the updated set and leave the input unchanged. The product owner hasn't decided what to do with selected items hidden by a filter. The other rules are in the file. Do not commit.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
+  "expect": {"skills": ["implement"], "not_loaded": ["tdd"]}
+}

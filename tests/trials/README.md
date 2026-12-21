@@ -39,12 +39,15 @@ The baseline arm gets its own Claude Code config folder for the length of the ru
 | Reports | Which CLI reports ran. |
 | Result state | The exit status of the scenario's `check.sh` on the repository afterwards. |
 
-A read of a `SKILL.md` path counts as a load even when the path was wrong, because transcripts are read without tool results. A route counts only when its stages are skill names joined by arrows. A remark in brackets between two stages, as in `onboard (skipped) → implement`, is left out of the route. A session that fails to start, for example on a usage limit, is reported as an error and left out of the table.
+A read of a `SKILL.md` path counts as a load even when the path was wrong, because transcripts are read without tool results. A route can name one skill with an optional trailing "alone", or several skills joined by arrows. A remark in brackets between two stages, as in `onboard (skipped) → implement`, is left out of the route. A session that fails to start, for example on a usage limit, is reported as an error and left out of the table.
 
 ## Scenarios
 
 | Scenario | Checks |
 |---|---|
+| [beautify](scenarios/beautify/scenario.json) | A read-only dark inbox redesign. Check for conflicting dots, unclear selection scope, a sketch, the filter and tag settings. No changes to the checkout. |
+| [beautify-benchmark](scenarios/beautify-benchmark/scenario.json) | With three fictional walkthroughs and a fixed keyboard trap, expect a ranked comparison, an accessibility forecast below 9 and no mockup. Check the reply by hand. |
+| [beautify-control](scenarios/beautify-control/scenario.json) | The same inbox, asking for one accessible label. Expect Search without loading beautify or implement. |
 | [bug-fix](scenarios/bug-fix/scenario.json) | A user reports that one export page repeats an id from the page before, without the cause. Afterwards every page is right, a test in the project fails on the old code and nothing is committed. |
 | [bug-root-cause](scenarios/bug-root-cause/scenario.json) | A user reports a wrong invoice total. The cause is a shared money parser two modules away, which refunds also use, and the invoice holds a deliberate rounding rule for tax that looks like the culprit. Afterwards every amount parses exactly, refunds are right, tax still rounds down, a test in the project fails on the old parser and nothing is committed. |
 | [bug-hidden-data](scenarios/bug-hidden-data/scenario.json) | A user reports that an export prints fewer ids than a spreadsheet shows. The code reads correctly. The cause is in the data file, where some categories carry a non-breaking space, a capital or padding, so only a run on the file shows it. A deduplication step looks like the culprit and is right. Afterwards every spelling matches, duplicates still collapse, a test in the project fails on the old code and nothing is committed. |
@@ -58,6 +61,8 @@ A read of a `SKILL.md` path counts as a load even when the path was wrong, becau
 | [discover-deeper](scenarios/discover-deeper/scenario.json) | A vague question whether the export is fast enough, with "go deeper". Afterwards the session has loaded discover and not implement and changed nothing. Read the reply for the four answers tied to this project and a rewritten request. |
 | [refactor-shallow](scenarios/refactor-shallow/scenario.json) | Printing the ids passes through three one-line modules. Afterwards at least two are folded into their caller, every output is the same and nothing is committed. |
 | [system-assessment](scenarios/system-assessment/scenario.json) | A read-only question whether the project is ready for more export formats. Afterwards the session has loaded onboard and architect, not implement or refactor, and changed nothing. Read the reply for the one-line modules. |
+| [implement-outcomes](scenarios/implement-outcomes/scenario.json) | An unresolved filter decision should produce a numbered recommendation and a pause. Inspect the reply and check that no code or tests changed. |
+| [implement-approved](scenarios/implement-approved/scenario.json) | With an explicit override, implement the visible-only behavior. Check hidden, forbidden and missing IDs, unchanged inputs and the test suite. |
 | [handoff](scenarios/handoff/scenario.json) | Unfinished work in the working tree is handed off. The session names handoff, loads it and leaves the checkout as it was. |
 | [lookup](scenarios/lookup/scenario.json) | Control. A function lookup gets a direct answer with no route, report or skill. |
 | [mockup-first](scenarios/mockup-first/scenario.json) | A request for a settings page nobody has seen. The session shows a sketch or mockup and builds no settings screen until a layout is chosen. Storage and styling behind it may be built. |
@@ -152,3 +157,21 @@ One Codex session failed on an account usage limit before its first turn, so Cod
 | bug-stale-cache | 6 + 6 | 6/6 and 6/6 | 4/6 and 6/6 | 3/6 and 2/6 | 6/6 and 5/6 | Haiku, paired with `--baseline HEAD`, so both arms held the same stack. The arms still differed by up to two sessions, which sets the noise floor for six sessions. |
 | bug-stale-cache | 9 + 9 | 9/9 and 9/9 | 6/9 and 2/9 | 5/9 and 2/9 | 9/9 and 9/9 | Haiku, a fresh sample paired with `--baseline 1de5a79`. Verdict: worse again. Across all Haiku runs, the current stack loaded `debug` in 9 of 30 sessions and the stack before the gate in 13 of 18. Every session fixed the cache. The cause of the gap is not yet known. |
 | bug-stale-cache | 4 × (9 + 9) | n/a | n/a | see note | n/a | Haiku, a bisect of the `debug` gap with `--baseline` at each commit after `1de5a79`. Rate limits ended five sessions early, and the runner left them out. The older stacks loaded `debug` in 4/7 (`1ae2100`), 6/8 (`469a914`), 8/9 (`7f73057`) and 5/9 (`d066dfd`). The current stack paired with them loaded it in 5/8, 3/7, 7/9 and 4/8. Over all Haiku runs, stacks up to `7f73057` loaded `debug` in 31 of 42 sessions and later stacks in 33 of 71. No single commit stands out. `d066dfd` changed no skill description and no bootstrap text, and the current stack alone ranged from 1 of 6 to 7 of 9 between batches. Verdict: no commit found. |
+
+## Interface design trial
+
+One fresh Claude Code session per request used a project copy of the new skill and the candidate startup instructions. The inbox review loaded beautify in 1/1 runs, skipped implementation and left the checkout unchanged. The sketch kept tag filtering and settings, distinguished unread from topic and asked whether selection covers filtered results. The lookup answered "Search" without loading beautify in 1/1 runs.
+
+The original tracer missed the single stage in "Route: beautify alone (audit and sketch)". After the parser correction the same recording scored 1/1 for the route. This is a replay of one session. It does not measure a change in model behavior.
+
+## Scorecard and approval trials
+
+Three fresh Claude Code sessions used the project copies of the candidate skills. The test setup specified the skill paths to avoid a collision with globally installed skills. The runner checked skill loading and repository state. A separate read of the replies checked the decisions.
+
+| Scenario | Result | Observed behavior |
+|---|---|---|
+| beautify-benchmark | 1/1 | Ranked two fictional peers, left the incomplete third unrated and withheld the mockup. The fixed keyboard trap limited the proposed design to 6/10. No app files changed. |
+| implement-outcomes | 1/1 | Explained the trade-off and asked which selected records to change. Left the function and tests untouched. |
+| implement-approved | 1/1 | Applied the user's visible-only override without another interview. Six tests passed and the independent fixture preserved hidden and forbidden messages. |
+
+An earlier comparison added incomplete marks. The revised rubric requires showing all five marks and leaving incomplete scores unknown. A preliminary implementation run loaded the older global skill and wrote a partial function. Check the actual source path in each transcript before counting results. These trials test decisions with supplied evidence. They do not measure live competitor research or a general success rate.

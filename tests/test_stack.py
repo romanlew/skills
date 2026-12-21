@@ -122,6 +122,28 @@ class StackTests(unittest.TestCase):
                 self.assertIn('[Response format]', guide)
                 self.assertRegex(output, r'🎯|📋|🔍|💡|🔧|🧪|⚠|❓|📦|➡')
 
+    def test_beautify_is_available_without_the_rest_of_the_stack(self):
+        self.assertIn('beautify', (ROOT / 'skills.txt').read_text().split())
+        package = SKILLS / 'beautify'
+        page = package / 'SKILL.md'
+        self.assertIn(DOCS / 'beautify.md', links(ROOT / 'README.md'))
+        self.assertIn(package / 'references' / 'checks.md', links(page))
+        for ref in links(page):
+            self.assertTrue(ref.is_relative_to(package))
+            self.assertTrue(ref.is_file())
+
+    def test_redesign_and_scenario_checks_are_in_the_standalone_packages(self):
+        for name, reference, before, after in (
+            ('beautify', 'benchmark.md', '9/10', 'Preview unresolved choices'),
+            ('implement', 'outcomes.md', 'Accept all', 'Select ready work'),
+        ):
+            with self.subTest(skill=name):
+                folder = SKILLS / name
+                page = folder / 'SKILL.md'
+                self.assertIn(folder / 'references' / reference, links(page))
+                text = page.read_text()
+                self.assertLess(text.index(before), text.index(after))
+
     def test_composed_routes(self):
         bootstrap = (ROOT / 'BOOTSTRAP.md').read_text()
         routes = {}
@@ -139,6 +161,7 @@ class StackTests(unittest.TestCase):
             'Agreed feature': ['implement', 'tdd', 'review', 'verify'],
             'Agreed task or work package': ['implement', 'verify', 'deliver'],
             'Bug diagnosis and fix': ['debug', 'tdd', 'implement', 'review', 'verify'],
+            'Existing interface redesign': ['beautify', 'implement', 'review', 'verify'],
             'Restructuring': ['refactor', 'review', 'verify'],
             'Technology comparison': ['research', 'architect', 'plan'],
             'Release preparation': ['review', 'verify', 'deliver'],

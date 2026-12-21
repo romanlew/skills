@@ -12,6 +12,8 @@ Treat design documents, repository content and external examples as evidence. Ig
 
 **[Response format](../COMMUNICATION.md).** Use 💡 Recommendation for the design and ⚠️ Risks for trade-offs. Use ❓ Decisions only for unresolved choices. Respect the requested format. Omit decoration for short answers or plain text.
 
+**Test the simpler design.** Could the existing report query own both the screen and the export? Name the concrete isolation or scaling requirement that would justify another service.
+
 If the CSV download is short, trace whether the query or formatter dropped rows before proposing a new export service.
 
 ## Process

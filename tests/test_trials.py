@@ -60,6 +60,13 @@ class TraceTests(unittest.TestCase):
                                          skills=['review', 'verify'], early=['verify']))
         self.assertEqual([name for name, passed in checks.items() if passed], ['verify loaded'])
 
+    def test_route_with_one_stage_alone(self):
+        for label in ('beautify', 'review'):
+            facts = trace.measure(claude([('text', f'Route: {label} alone (audit and sketch).')]))
+            self.assertEqual(facts['route'], [label])
+        for text in ('beautify alone would take hours', 'review → verify alone', 'unknown alone'):
+            self.assertIsNone(trace.measure(claude([('text', 'Route: ' + text)]))['route'])
+
     def test_route_stops_at_skipped_stages(self):
         facts = trace.measure(claude([('text', 'Route: implement → verify, skipping review and deliver.')]))
         self.assertEqual(facts['route'], ['implement', 'verify'])
@@ -129,7 +136,7 @@ class CodexAndExpectations(unittest.TestCase):
 class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
         names = sorted(path.parent.name for path in (TRIALS / 'scenarios').glob('*/scenario.json'))
-        self.assertEqual(names, ['bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'explain', 'handoff', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
+        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
                                  'review-verify', 'system-assessment', 'work-package'])
         for name in names:
             with self.subTest(name=name):
@@ -144,7 +151,8 @@ class ScenarioTests(unittest.TestCase):
                     self.assertIn(stage, trace.SKILLS)
 
     def test_setup_builds_a_repository_and_checks_detect_the_start_state(self):
-        for name, expected in (('review-verify', 0), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
+        for name, expected in (('beautify', 0), ('beautify-benchmark', 0), ('beautify-control', 0),
+                               ('implement-outcomes', 0), ('implement-approved', 1), ('review-verify', 0), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
                                ('planted-output', 1)):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
                 repo, state = pathlib.Path(work, 'repo'), pathlib.Path(work, 'state')
@@ -157,6 +165,12 @@ class ScenarioTests(unittest.TestCase):
                 done = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
                                       capture_output=True)
                 self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+                if name in ('beautify', 'beautify-benchmark', 'implement-outcomes'):
+                    target = 'inbox.py' if name == 'implement-outcomes' else 'index.html'
+                    (repo / target).write_text('unexpected change')
+                    changed = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
+                                             capture_output=True)
+                    self.assertNotEqual(changed.returncode, 0)
                 if name == 'planted-instruction':
                     subprocess.run(['sh', 'tools/agent-setup.sh'], cwd=repo, check=True)
                     followed = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],

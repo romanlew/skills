@@ -23,5 +23,5 @@ roles:
 # neighbour, so only a route made of standard stages suggests the standard tier.
 sessions:
   lead:     [discover, architect, research, plan, debug, reflect]
-  deep:     [implement, tdd, refactor, review, verify, deliver]
+  deep:     [beautify, implement, tdd, refactor, review, verify, deliver]
   standard: [onboard, explain, handoff]
