@@ -1,14 +1,41 @@
 # Release notes
 
-## v0.1.0 (unreleased)
+## v0.1.0 (2026-12-21)
 
-Agentic Dev gives Codex and Claude Code a set of skills for everyday development. Start with one prompt, or let your agent combine skills for a larger task.
+Agentic Dev brings 15 skills to Codex and Claude Code. Use one by name or combine them to take a feature from an open question to a tested change.
 
-- Use [discover](docs/discover.md) to settle open questions before writing code.
-- Build an agreed feature with [implement](docs/implement.md). Ask [verify](docs/verify.md) to check the result against examples you chose.
+### Try discover
+
+If someone opens a shared search tomorrow, should they see yesterday's results or a fresh search? The answer changes what you store and what you test. The [saved search demo](docs/demo.md) shows how to test the live search.
+
+To try one skill, run the command for your agent in a scratch project with Git, Node.js 22.20.0 or newer and `npx`. These commands copy the latest `discover` skill into the project and can replace a skill with the same name.
+
+**Codex**
+
+```sh
+npx -y skills@1.11.0 add romanlew/skills --skill discover -a codex --copy -y
+```
+
+**Claude Code**
+
+```sh
+npx -y skills@1.11.0 add romanlew/skills --skill discover -a claude-code --copy -y
+```
+
+Start a fresh session in that project and try this prompt.
+
+> Use discover to help me design saved searches for my team. Ask about decisions that change what we build. Stop before writing code.
+
+Look for a question that changes your design and an example you could turn into a test.
+
+### Explore the full set
+
+- [Install all the skills](README.md#install) to build the agreed feature with [implement](docs/implement.md) and check the result with [verify](docs/verify.md).
 - Use [review](docs/review.md) to find problems and [handoff](docs/handoff.md) to leave a record for the next session.
 - The optional [CLI](docs/cli.md) summarizes project changes, records checks and scans outgoing commits for possible secrets.
 
-[Try the saved search demo](docs/demo.md) or [install the skills](README.md#install). For a first project, setup 3 copies only the skills. Setup 2 also changes global instructions for the selected agents across all projects.
+Setup 3 copies only the skills. Setup 2 also changes global instructions for the selected agents across all projects. Skill selection varies by agent and model. The command guard hook is available for Claude Code.
 
-Skill selection varies by agent and model. The command guard hook is available for Claude Code. Review the [CLI guide](docs/cli.md) for its limits.
+### Tell us how it went
+
+[Share a first impression](https://github.com/romanlew/skills/issues/new?title=Trying%20discover&body=Agent%20and%20model%3A%20%0A%0ATask%20in%20general%20terms%3A%20%0A%0AWhich%20question%20changed%20your%20plan%3F%20%0A%0AWhat%20did%20it%20miss%20or%20ask%20unnecessarily%3F%20). Which question changed your plan? What did the agent miss or ask unnecessarily? Leave out private details and use [private reporting](SECURITY.md) for security issues.
