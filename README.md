@@ -1,5 +1,7 @@
 # Agentic Dev
 
+[![View Agentic Dev on skills.sh](https://img.shields.io/badge/skills.sh-view_skills-111111)](https://skills.sh/romanlew/skills)
+
 Agentic Dev is a collection of skills for Codex and Claude Code. Use them to shape a feature, build it in small steps and check that it works.
 
 > **You** · Use discover to help me design saved searches. I want to share a search with my team.
@@ -14,18 +16,17 @@ Your answer determines whether the app saves a list of results or the search its
 
 ## Install
 
-Use Bash on Linux, macOS or Windows Subsystem for Linux (WSL). You'll need Git and Node.js 22.20.0 or newer with `npx`. The optional CLI also needs Python 3.10 or newer.
-
-Run these commands where you want to keep the `skills` folder.
+Run the [skills.sh CLI](https://skills.sh/docs/cli) from your project directory. You'll need Git and Node.js with `npx`.
 
 ```sh
-git clone https://github.com/romanlew/skills.git
-bash skills/install.sh
+npx skills add romanlew/skills
 ```
 
-For a first try, select your agent, choose **one application project** and enter its path. Pick **setup 3** (skills only). Check the list before confirming. The installer can replace skills with matching names.
+For Claude Code, add `--agent claude-code`. To try just one skill, add `--skill discover`. Check for existing skills with the same names before installing.
 
-Start a fresh session in your project. Try the prompt above or pick a skill below.
+Start a fresh session in your project and try the prompt above.
+
+**Advanced setup.** Use the [Agentic Dev installer](docs/install.md#advanced-setup) for the optional `agentic` CLI or shared workflows across projects.
 
 ## Skills by area
 
