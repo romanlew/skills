@@ -65,7 +65,7 @@ class RoutingTests(unittest.TestCase):
     def test_explicit_session_and_worker_models(self):
         for provider, models in {
             "codex": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra"],
-            "claude": ["claude-haiku-5-5", "claude-opus-5-5", "claude-opus-5-5", "claude-fable-5-2"],
+            "claude": ["claude-haiku-5-5", "claude-opus-5-6", "claude-opus-5-6", "claude-fable-5-2"],
         }.items():
             for tier, model in zip(("light", "standard", "deep", "lead"), models):
                 with self.subTest(provider=provider, tier=tier):
@@ -85,13 +85,13 @@ class RoutingTests(unittest.TestCase):
             self.route("tester", "claude")
         self.assertEqual(self.route("tester", "claude", allow_cross_provider=True)["model"],
                          "gpt-6.1-terra")
-        self.assertEqual(self.route("reviewer", "claude")["model"], "claude-opus-5-5")
+        self.assertEqual(self.route("reviewer", "claude")["model"], "claude-opus-5-6")
         self.assertEqual(self.route("reviewer", "codex")["model"], "gpt-6.2-sol")
         self.assertIsNone(self.lead(provider="inherit", tier="inherit")["model"])
 
     def test_session_rejects_unavailable_or_incompatible_target(self):
         with self.assertRaisesRegex(ValueError, "unavailable"):
-            self.lead("claude", tier="lead", available=["claude-opus-5-5"])
+            self.lead("claude", tier="lead", available=["claude-opus-5-6"])
         with self.assertRaisesRegex(ValueError, "Cannot inherit"):
             self.lead(provider="claude", allow_cross_provider=True)
         self.override("workers: {max_parallel_agents: 99}\n")
@@ -168,7 +168,7 @@ class RoutingTests(unittest.TestCase):
                       "providers:\n  codex:\n    deep: {model: custom, effort: high}\n")
         with self.assertRaisesRegex(ValueError, "opt-in"):
             self.route()
-        self.assertEqual(self.route(allow_cross_provider=True)["model"], "claude-opus-5-5")
+        self.assertEqual(self.route(allow_cross_provider=True)["model"], "claude-opus-5-6")
         route = self.route(provider="codex")
         self.assertEqual((route["model"], route["effort"]), ("custom", "high"))
         self.assertEqual(self.route(provider="inherit", tier="light")["model"], "gpt-6-luna")

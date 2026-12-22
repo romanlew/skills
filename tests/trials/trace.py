@@ -3,4 +3,4 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'scripts'))
-from agentic_dev.transcript import PARSERS, SKILLS, claude_events, codex_events, detect, judge, measure  # noqa: E402,F401
+from agentic_dev.transcript import PARSERS, SKILLS, claude_events, codex_events, detect, json_lines, judge, measure  # noqa: E402,F401

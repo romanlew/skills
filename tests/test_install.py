@@ -105,7 +105,7 @@ cp -R "{ROOT}/BOOTSTRAP.md" "{ROOT}/COMMUNICATION.md" "{ROOT}/skills.txt" "{ROOT
         self.assertIn(b'before listing', before)
         self.assertNotIn(b'or simpler', before)
         self.assertNotIn(b'Load only relevant skills', before)
-        for phrase in (b'`Route: <skill>', b"load each stage's skill", b'one command batch',
+        for phrase in (b'For every bug, failed check or unexplained result, however easy it looks', b'`Route: <skill>', b"load each stage's skill", b'one command batch',
                        b'`agentic changes` and `agentic worktrees --attention`', b'out of that batch', b'Before the final report', b'Ask before reading a stored credential',
                        b'`agentic secrets --staged` before a commit'):
             self.assertIn(phrase, before)

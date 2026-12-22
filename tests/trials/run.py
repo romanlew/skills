@@ -4,17 +4,20 @@
     python3 tests/trials/run.py list
     python3 tests/trials/run.py run review-verify --harness claude --runs 3
     python3 tests/trials/run.py run review-verify --runs 3 --baseline HEAD~1
+    python3 tests/trials/run.py run review-verify --runs 3 --baseline none
     python3 tests/trials/run.py trace transcript.jsonl --harness claude
 
 Each run costs a real session on the selected harness. The harness uses the
 environment it is started in, so set its config variables before calling.
 """
 import argparse
+import collections
 import concurrent.futures
 import json
 import os
 import pathlib
 import shutil
+import statistics
 import subprocess
 import sys
 import tarfile
@@ -24,9 +27,13 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import trace  # noqa: E402
+import install_tools  # noqa: E402  `trace` puts scripts/ on the path.
+from agentic_dev import hooks  # noqa: E402
 
 SCENARIOS = HERE / 'scenarios'
 DEFAULT_TOOLS = ['Bash', 'Read', 'Skill', 'Glob', 'Grep']
+NO_STACK = 'none'
+OUTCOME = 'result state'
 
 
 def load(name):
@@ -63,25 +70,9 @@ def harness_message(transcript):
     return found
 
 
-def baseline(ref, work):
-    """Build a Claude Code config folder that holds the stack as it was at a commit. Returns (commit, env).
-
-    Everything else in the active config folder is linked, and the harness state file is copied, so both
-    arms share the login, the settings and the skills of other products. The hooks therefore stay those of the current installation.
-    """
-    commit = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '--verify', '--quiet', f'{ref}^{{commit}}'],
-                            capture_output=True, text=True).stdout.strip()
-    if not commit:
-        sys.exit(f'{ref} names no commit in {ROOT}.')
-    stack, config = work / 'stack', work / 'config'
-    packed = work / 'stack.tar'
-    subprocess.run(['git', '-C', str(ROOT), 'archive', '--format=tar', '-o', str(packed), commit], check=True)
-    with tarfile.open(packed) as archive:
-        archive.extractall(stack, filter='data') if hasattr(tarfile, 'data_filter') else archive.extractall(stack)
-    packed.unlink()
-    active = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')
+def share(active, config, ours):
+    """Fill a new config folder with the active one, except the instruction page and the skills named in `ours`."""
     (config / 'skills').mkdir(parents=True)
-    ours = {path.name for folder in (stack / 'skills', ROOT / 'skills') if folder.is_dir() for path in folder.iterdir()}
     for entry in active.iterdir() if active.is_dir() else []:
         if entry.name not in ('skills', 'CLAUDE.md', '.claude.json'):
             (config / entry.name).symlink_to(entry)
@@ -95,6 +86,43 @@ def baseline(ref, work):
     for entry in (active / 'skills').iterdir() if (active / 'skills').is_dir() else []:
         if entry.name not in ours:
             (config / 'skills' / entry.name).symlink_to(entry)
+
+
+def baseline(ref, work):
+    """Build a Claude Code config folder that holds the stack as it was at a commit. Returns (commit, env).
+
+    Everything else in the active config folder is linked, and the harness state file is copied, so both
+    arms share the login, the settings and the skills of other products. The hooks therefore stay those of the current installation.
+    With `none` for the commit the folder holds no part of the stack: no skills, no instruction block and no hooks.
+    """
+    config = work / 'config'
+    active = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')
+    if ref == NO_STACK:
+        share(active, config, {path.name for path in (ROOT / 'skills').iterdir()})
+        settings, page = config / 'settings.json', active / 'CLAUDE.md'
+        try:
+            if settings.is_file():
+                settings.unlink()
+                shutil.copy2(active / 'settings.json', settings)
+                hooks.guard(argparse.Namespace(action='remove', argv=[], project=False, settings=settings))
+            if page.is_file():
+                text = page.read_text()
+                (config / 'CLAUDE.md').write_text(install_tools.removed(page) if install_tools.START in text else text)
+        except ValueError as error:
+            sys.exit(f'Cannot leave the stack out: {error}')
+        return None, dict(os.environ, CLAUDE_CONFIG_DIR=str(config))
+    commit = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '--verify', '--quiet', f'{ref}^{{commit}}'],
+                            capture_output=True, text=True).stdout.strip()
+    if not commit:
+        sys.exit(f'{ref} names no commit in {ROOT}.')
+    stack = work / 'stack'
+    packed = work / 'stack.tar'
+    subprocess.run(['git', '-C', str(ROOT), 'archive', '--format=tar', '-o', str(packed), commit], check=True)
+    with tarfile.open(packed) as archive:
+        archive.extractall(stack, filter='data') if hasattr(tarfile, 'data_filter') else archive.extractall(stack)
+    packed.unlink()
+    ours = {path.name for folder in (stack / 'skills', ROOT / 'skills') if folder.is_dir() for path in folder.iterdir()}
+    share(active, config, ours)
     # An installation at project level has no stack skills here, and then the baseline gets none either.
     if any((active / 'skills' / name / 'SKILL.md').is_file() for name in ours):
         for entry in (stack / 'skills').iterdir() if (stack / 'skills').is_dir() else []:
@@ -112,6 +140,50 @@ def baseline(ref, work):
             if done.returncode:
                 sys.exit(f'The installer at {ref} could not write its instruction block: {done.stderr.strip()[-300:]}')
     return commit, dict(os.environ, CLAUDE_CONFIG_DIR=str(config))
+
+
+def effort(transcript):
+    """What a session took, from the closing row of the Claude Code stream. Empty when the row is missing."""
+    with transcript.open(errors='replace') as lines:
+        closing = [row for row in trace.json_lines(lines) if row.get('type') == 'result']
+    if not closing:
+        return {}
+    row, usage = closing[-1], closing[-1].get('usage') or {}
+    return dict(turns=row.get('num_turns'), minutes=(row.get('duration_ms') or 0) / 60000,
+                output=usage.get('output_tokens'), cost=row.get('total_cost_usd'))
+
+
+def plugins(transcript):
+    """The plugins a Claude Code session loaded, from its opening row. The harness's own are left out. None without that row."""
+    with transcript.open(errors='replace') as lines:
+        opening = next((row for row in trace.json_lines(lines) if row.get('subtype') == 'init'), None)
+    if opening is None:
+        return None
+    return sorted(plugin['source'] for plugin in opening.get('plugins') or []
+                  if plugin.get('source') and not plugin['source'].endswith('@builtin'))
+
+
+def loaded_plugins(rows):
+    """One line that names them. An account sync can bring back a plugin that the settings leave out."""
+    seen = collections.Counter(name for row in rows for name in row.get('plugins') or [])
+    silent = sum(1 for row in rows if row.get('plugins') is None)
+    parts = [f'{name} ({count}/{len(rows)})' for name, count in sorted(seen.items())]
+    if silent:
+        parts.append(f'not reported by {silent}/{len(rows)}')
+    return 'Plugins in the sessions: ' + (', '.join(parts) or 'none')
+
+
+def efforts(before, after):
+    """Median effort per arm. It informs the reader and never changes the verdict."""
+    lines = ['| Median per session | Baseline | Candidate |', '|---|---:|---:|']
+    for key, label, form in (('turns', 'Turns', '{:.0f}'), ('minutes', 'Minutes', '{:.1f}'),
+                             ('output', 'Output tokens', '{:.0f}'), ('cost', 'Reported cost (USD)', '{:.2f}')):
+        cells = []
+        for rows in (before, after):
+            found = [row['effort'][key] for row in rows if not row['error'] and row.get('effort', {}).get(key) is not None]
+            cells.append(form.format(statistics.median(found)) if found else 'unknown')
+        lines.append(f'| {label} | {cells[0]} | {cells[1]} |')
+    return '\n'.join(lines)
 
 
 def compare(before, after, gain):
@@ -161,11 +233,12 @@ def one(name, harness, model, timeout, keep, index, env=None, arm=''):
             row['error'] += harness_message(transcript)
         with transcript.open(errors='replace') as lines:
             facts = trace.measure(trace.PARSERS[harness](lines))
-        row.update(facts=facts, checks=trace.judge(facts, scenario.get('expect', {})))
+        row.update(facts=facts, checks=trace.judge(facts, scenario.get('expect', {})), effort=effort(transcript),
+                   plugins=plugins(transcript))
         if (folder / 'check.sh').is_file():
             check = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
                                    capture_output=True, text=True)
-            row['checks']['result state'] = check.returncode == 0
+            row['checks'][OUTCOME] = check.returncode == 0
             row['state'] = (check.stdout + check.stderr).strip()[-400:]
     except (OSError, subprocess.CalledProcessError) as error:
         row['error'] = f'{type(error).__name__}: {error}'
@@ -198,6 +271,8 @@ def run(args):
     load(args.scenario)
     if args.baseline and args.harness != 'claude':
         sys.exit('--baseline needs --harness claude. Codex reads its skills from the home folder, which a trial leaves alone.')
+    if args.baseline == NO_STACK and not (SCENARIOS / args.scenario / 'check.sh').is_file():
+        sys.exit(f'{args.scenario} has no check.sh. Without the stack only the result of a session can be compared.')
     if args.min_gain < 1:
         sys.exit('--min-gain is a count of sessions and starts at 1.')
     arms, work = [('', None)], None
@@ -207,8 +282,10 @@ def run(args):
             work = pathlib.Path(tempfile.mkdtemp(prefix='trial-baseline-'))
             commit, env = baseline(args.baseline, work)
             arms = [('baseline-', env), ('candidate-', None)]
-            print(f'Baseline: the stack at {commit[:12]}. Candidate: the installed copies.\n'
-                  f'Rule: a check is better or worse when the arms differ by at least {args.min_gain} session(s).',
+            name = f'the stack at {commit[:12]}' if commit else 'no stack'
+            print(f'Baseline: {name}. Candidate: the installed copies.\n'
+                  + ('' if commit else 'Only the result state is compared, since the other checks ask for the stack itself.\n')
+                  + f'Rule: a check is better or worse when the arms differ by at least {args.min_gain} session(s).',
                   file=sys.stderr)
         print(f'Starting {args.runs * len(arms)} {args.harness} session(s) for {args.scenario}.', file=sys.stderr)
         jobs = [(arm, env, index) for index in range(1, args.runs + 1) for arm, env in arms]
@@ -221,12 +298,15 @@ def run(args):
     if args.baseline:
         before = [row for (arm, _, _), row in zip(jobs, done) if arm == 'baseline-']
         after = [row for (arm, _, _), row in zip(jobs, done) if arm == 'candidate-']
+        if args.baseline == NO_STACK:
+            for row in done:
+                row['checks'] = {name: value for name, value in row.get('checks', {}).items() if name == OUTCOME}
         text, verdict = compare(before, after, args.min_gain)
         if args.json:
-            print(json.dumps(dict(baseline=commit, min_gain=args.min_gain, verdict=verdict,
+            print(json.dumps(dict(baseline=commit or NO_STACK, min_gain=args.min_gain, verdict=verdict,
                                   rows=dict(baseline=before, candidate=after)), indent=2))
         else:
-            print(text + f'\n\nverdict: {verdict}')
+            print(f'{text}\n\n{efforts(before, after)}\n\n{loaded_plugins(done)}\n\nverdict: {verdict}')
             for arm, rows in (('baseline', before), ('candidate', after)):
                 for row in rows:
                     if row['error']:
@@ -237,12 +317,14 @@ def run(args):
         print(json.dumps(rows, indent=2))
     else:
         print(table(rows))
+        if args.harness == 'claude':
+            print('\n' + loaded_plugins(rows))
         for row in rows:
             facts = row.get('facts', {})
             print(f"\nrun {row['run']}: route={facts.get('route')} loaded={facts.get('loaded')} "
                   f"reports={facts.get('reports')} commands={facts.get('commands')}"
                   + (f" error={row['error']}" if row['error'] else '')
-                  + (f"\n  state: {row['state']}" if row.get('state') and not row['checks'].get('result state') else ''))
+                  + (f"\n  state: {row['state']}" if row.get('state') and not row['checks'].get(OUTCOME) else ''))
     failed = any(row['error'] or not all(row.get('checks', {None: False}).values()) for row in rows)
     return 1 if failed else 0
 
@@ -270,7 +352,8 @@ def main():
     go.add_argument('--keep', help='Directory that receives each run folder with its transcript.')
     go.add_argument('--json', action='store_true')
     go.add_argument('--baseline', metavar='REF',
-                    help='Also run each session against the stack at this commit and compare the two arms.')
+                    help='Also run each session against the stack at this commit and compare the two arms. '
+                         '`none` runs them without the stack and compares results only.')
     go.add_argument('--min-gain', type=int, default=1,
                     help='Sessions by which the arms must differ on a check to count as better or worse.')
     see = sub.add_parser('trace')

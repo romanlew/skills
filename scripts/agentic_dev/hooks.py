@@ -218,7 +218,7 @@ def session_model(record):
 
 
 def label(model):
-    """claude-opus-5-5 reads as Opus 5.5."""
+    """claude-opus-5-6 reads as Opus 5.6."""
     name, *version = model.removeprefix('claude-').split('-')
     return f"{name.capitalize()} {'.'.join(version)}".strip()
 
@@ -268,7 +268,8 @@ def compact_note(data):
                      + (f" and had loaded {', '.join(loaded)}" if loaded else '')
                      + '. Load the skill of the stage you are in again before you continue it, and each later stage when it starts.')
     else:
-        lines.append('For work beyond a simple answer, name the route and load the skill of each stage when it starts.')
+        lines.append('For every bug, failed check or unexplained result, however easy it looks, and for other work beyond a '
+                     'simple answer, name the route and load the skill of each stage when it starts.')
     return '\n'.join(lines) + (f'\n\n--- {root}/COMMUNICATION.md ---\n{standard}' if standard else '')
 
 

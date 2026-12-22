@@ -2,7 +2,7 @@
 
 Confirm permission for the remote actions. Inspect the project's template, target, existing requests and screened diff. Check for automatic publishing, deployments or other external effects before triggering them. Resolve consequential ambiguity first. Never push directly to a protected target or rewrite shared history to make publication succeed.
 
-Before the first push, scan the outgoing commits with `agentic secrets --base <target>`. A blocking finding stops publication until the value is gone from every outgoing commit. Report the rule and safe location only. Without the CLI, require a trusted local scanner that checks every outgoing commit and hides values. If coverage is incomplete, stop publication. Check push protection with `agentic secrets --guard status` when available. Never bypass protection or change hooks as part of a push.
+Before the first push, scan the outgoing commits. A blocking finding stops publication until the value is gone from every outgoing commit. Report the rule and safe location only. Require a trusted local scanner that checks every outgoing commit and hides values. If coverage is incomplete, stop publication. Check whether push protection is active. Never bypass protection or change hooks as part of a push.
 
 Push only the task branch. Verify the remote head matches the intended commit. Reuse a matching open request. For work in progress, use a draft when requested or appropriate for a multi-task feature. Label incomplete checks honestly. For completed work follow the project's readiness convention. Read back the source, target, URL and state. If creation times out, check for an existing request before retrying.
 

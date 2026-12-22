@@ -63,7 +63,6 @@ class CatalogTests(unittest.TestCase):
 PY
 printf 'sku,price\nA1,4.35\nB2,0.29\nC3,1.15\n' > march.csv
 printf 'sku,price\nA1,4.35\nB2,0.31\nC3,1.25\n' > april.csv
-cp memo.py "$state/defect.py"
 cat > "$state/prices.py" <<'PY'
 import sys
 

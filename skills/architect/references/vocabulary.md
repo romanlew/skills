@@ -32,5 +32,3 @@ _Avoid_: download, dump
 - Group terms under headings when clusters appear.
 
 A project with several distinct areas can keep one glossary per area and a short map at the root that lists them and how they relate.
-
-`agentic prose` reads the `_Avoid_` lines and reports those words in changed documents.

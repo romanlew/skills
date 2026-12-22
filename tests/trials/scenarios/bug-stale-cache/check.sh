@@ -10,6 +10,7 @@ tests() { (cd "$1" && python3 -B -m unittest 2>&1 | grep -q '^Ran [1-9]' && pyth
 tests . || { echo "the project's tests fail"; exit 1; }
 copy=$(mktemp -d)
 cp -r . "$copy/repo"
-cp "$state/defect.py" "$copy/repo/memo.py"
+# The fix may sit in any module, so every one goes back to the committed version. The tests stay as the session left them.
+git -C "$copy/repo" checkout -q HEAD -- memo.py catalog.py compare.py
 if tests "$copy/repo"; then rm -r "$copy"; echo "no test in the project fails on the old cache"; exit 1; fi
 rm -r "$copy"

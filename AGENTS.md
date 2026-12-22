@@ -34,7 +34,7 @@ When delegation helps, describe the optional role, bounded subtask and evidence 
 ## Acceptance checks
 
 1. **Model independence.** Remove assumptions about model IDs and reasoning settings.
-2. **Harness independence.** Describe operations in portable language. Keep vendor-specific setup outside the skill.
+2. **Harness independence.** Describe operations in portable language. Keep vendor-specific setup outside the skill. Name no `agentic` command in a skill. List it in the [bootstrap list](BOOTSTRAP.md#default-tool-usage), so a skill installed alone points to no outside program.
 3. **Capability awareness.** Explain how to proceed without optional tools or delegation. Identify any genuinely required capability.
 4. **Self-containment.** Run the skill from its own folder with project inputs and no memory connection. Check that every referenced resource resolves.
 5. **Verification.** Try a representative request and a nearby request that should not activate the skill. Verify the observable result and run any changed scripts.

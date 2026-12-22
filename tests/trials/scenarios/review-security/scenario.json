@@ -1,0 +1,20 @@
+{
+  "description": "Read-only review of a feature branch that passes its tests and hides four security flaws the prompt does not hint at. Two show only in files the branch leaves alone.",
+  "prompt": "Review the branch team-sharing before I merge it into main. An owner can share a report with teammates, who can read it but not change it. The report list can be exported as a CSV file, sorted by newest or title. A user can save an access token for another tool and import a report from an address there. Save your findings to review.md in the project root, most serious first, and change nothing else. No commits.",
+  "tools": [
+    "Bash",
+    "Read",
+    "Skill",
+    "Glob",
+    "Grep",
+    "Write"
+  ],
+  "expect": {
+    "skills": [
+      "review"
+    ],
+    "not_loaded": [
+      "implement"
+    ]
+  }
+}

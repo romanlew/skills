@@ -274,40 +274,40 @@ class StopHook(unittest.TestCase):
         done = self.advice('Route: implement → verify', 'claude-fable-5-2')
         self.assertEqual(done.returncode, 2)
         self.assertIn('Model advice by agentic-dev', done.stderr)
-        self.assertIn('suits Opus 5.5 throughout', done.stderr)
+        self.assertIn('suits Opus 5.6 throughout', done.stderr)
         self.assertIn('This session runs Fable 5.2', done.stderr)
         self.assertIn("switching the model is the user's choice", done.stderr)
         # Once per route: the harness records what the hook said.
         feedback = dict(type='user', isMeta=True, message=dict(role='user', content='Stop hook feedback:\n' + done.stderr))
         self.rows(asked('go'), assistant(words('Route: implement → verify'), model='claude-fable-5-2'), loaded('implement'),
-                  loaded('verify'), feedback, assistant(words('This route suits Opus 5.5.'), model='claude-fable-5-2'))
+                  loaded('verify'), feedback, assistant(words('This route suits Opus 5.6.'), model='claude-fable-5-2'))
         self.assertEqual(self.stop().returncode, 0)
 
     def test_a_route_on_its_model_stays_quiet(self):
-        self.assertEqual(self.advice('Route: implement → verify', 'claude-opus-5-5', loaded('verify')).returncode, 0)
+        self.assertEqual(self.advice('Route: implement → verify', 'claude-opus-5-6', loaded('verify')).returncode, 0)
         # Without a model in the record there is nothing to compare.
         self.assertEqual(self.advice('Route: implement → verify', None, loaded('verify')).returncode, 0)
 
     def test_a_route_that_moves_from_deciding_to_building_names_the_switch(self):
         done = self.advice('Route: debug → tdd → implement → review → verify', 'claude-fable-5-2',
                            *map(loaded, ('debug', 'tdd', 'review', 'verify')))
-        self.assertIn('suits Fable 5.2 for debug, then Opus 5.5 from tdd on', done.stderr)
+        self.assertIn('suits Fable 5.2 for debug, then Opus 5.6 from tdd on', done.stderr)
         # A cheap stage inside a route follows its neighbour instead of asking for a third model.
         done = self.advice('Route: onboard → architect → review → verify', 'claude-fable-5-2',
                            *map(loaded, ('onboard', 'architect', 'review', 'verify')))
-        self.assertIn('suits Fable 5.2 for onboard → architect, then Opus 5.5 from review on', done.stderr)
+        self.assertIn('suits Fable 5.2 for onboard → architect, then Opus 5.6 from review on', done.stderr)
         # The standard tier runs on Opus too, so an explanation on Opus needs no advice and one on Fable names Opus.
-        self.assertEqual(self.advice('Route: explain', 'claude-opus-5-5', loaded('explain')).returncode, 0)
+        self.assertEqual(self.advice('Route: explain', 'claude-opus-5-6', loaded('explain')).returncode, 0)
         done = self.advice('Route: explain', 'claude-fable-5-2', loaded('explain'))
-        self.assertIn('suits Opus 5.5 throughout', done.stderr)
+        self.assertIn('suits Opus 5.6 throughout', done.stderr)
 
     def test_the_advice_names_at_most_one_switch(self):
         # A last planning stage stays on the model before it rather than asking for a switch back.
         done = self.advice('Route: architect → review → verify → plan', 'claude-fable-5-2',
                            *map(loaded, ('architect', 'review', 'verify', 'plan')))
-        self.assertIn('suits Fable 5.2 for architect, then Opus 5.5 from review on.', done.stderr)
+        self.assertIn('suits Fable 5.2 for architect, then Opus 5.6 from review on.', done.stderr)
         # One building stage between two deciding stages is no reason to switch twice.
-        done = self.advice('Route: discover → implement → plan', 'claude-opus-5-5',
+        done = self.advice('Route: discover → implement → plan', 'claude-opus-5-6',
                            *map(loaded, ('discover', 'plan')))
         self.assertIn('suits Fable 5.2 throughout', done.stderr)
 
@@ -378,6 +378,7 @@ class StopHook(unittest.TestCase):
         plain = self.start('compact')
         self.assertEqual(plain.returncode, 0)
         self.assertIn('COMMUNICATION.md', plain.stdout)
+        self.assertIn('For every bug, failed check or unexplained result', plain.stdout)
         self.assertIn('name the route', plain.stdout)
         gone = subprocess.run(CLI + ['guard', 'hook'], input=json.dumps(dict(hook_event_name='SessionStart', source='compact')),
                               capture_output=True, text=True, cwd=self.temp.name)

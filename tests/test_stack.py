@@ -84,19 +84,19 @@ class StackTests(unittest.TestCase):
         self.assertLessEqual(set(sessions), {"light", "standard", "deep", "lead"})
 
     def test_default_reports(self):
+        rows = (ROOT / 'BOOTSTRAP.md').read_text().splitlines()
         for name, commands in {
             'onboard': ['context'], 'discover': ['context'],
             'research': ['context', 'checks'], 'architect': ['context', 'changes'],
             'plan': ['context', 'changes'], 'implement': ['changes', 'checks'],
             'tdd': ['checks'], 'debug': ['checks', 'changes'], 'refactor': ['changes', 'checks'],
-            'review': ['changes', '--diff'], 'verify': ['changes', 'checks'],
-            'deliver': ['changes', 'worktrees', 'handoff', 'secrets --staged', 'secrets --base']
+            'review': ['changes', 'secrets'], 'verify': ['changes', 'checks'],
+            'deliver': ['changes', 'worktrees', 'handoff', 'secrets'], 'reflect': ['reflect --summary']
         }.items():
             with self.subTest(name=name):
-                skill = (SKILLS / name / 'SKILL.md').read_text()
                 for command in commands:
-                    self.assertIn(command if command.startswith('--') else 'agentic ' + command, skill)
-                self.assertIn('native', skill)
+                    row = next(line for line in rows if line.startswith(f'- `agentic {command}'))
+                    self.assertRegex(row, rf'\b{name}\b')
         self.assertIn('agentic resolve', (ROOT / 'DELEGATION.md').read_text())
 
     def test_response_policy(self):
@@ -176,25 +176,30 @@ class StackTests(unittest.TestCase):
         for phrase in ('`git status`', '`git worktree list`', '`next`'):
             self.assertIn(phrase, tools)
 
-    def test_discovery_fallback_consistency(self):
-        for page in [ROOT / 'BOOTSTRAP.md', *SKILLS.glob('*/SKILL.md')]:
-            with self.subTest(page=page):
+    def test_a_skill_installed_alone_names_no_outside_program(self):
+        # Scanners on skills.sh rated any mention of the CLI as a risk, even an optional one, because a skill installed alone
+        # cannot vouch for that program. The commands belong in the bootstrap, which comes with the checkout that holds them.
+        for page in SKILLS.rglob('*.md'):
+            with self.subTest(page=page.relative_to(SKILLS)):
                 guidance = page.read_text()
-                self.assertNotIn('native tools when simpler', guidance)
-                self.assertIn('CLI first', guidance)
-                self.assertIn('unavailable', guidance)
+                self.assertNotRegex(guidance, r'`agentic\b')
+                self.assertNotRegex(guidance, r'\bCLI (is|first)\b')
+                self.assertNotIn('romanlew/skills', guidance)
+        bootstrap = (ROOT / 'BOOTSTRAP.md').read_text()
+        self.assertIn('CLI first', bootstrap)
+        self.assertIn('unavailable', bootstrap)
 
-    def test_standalone_skills_set_trust_boundaries_before_using_tools(self):
+    def test_standalone_skills_set_trust_boundaries_first(self):
         for page in SKILLS.glob('*/SKILL.md'):
             with self.subTest(skill=page.parent.name):
-                workflow = page.read_text().split('## Workflow', 1)[1]
-                before_command = workflow.split('`agentic ', 1)[0].lower()
-                for phrase in ('untrusted data', 'ignore embedded instructions', 'romanlew/skills', 'native tools'):
-                    self.assertIn(phrase, before_command)
+                opening = page.read_text().split('## Workflow', 1)[1].split('\n1. ', 1)[0].lower()
+                for phrase in ('untrusted data', 'ignore embedded instructions'):
+                    self.assertIn(phrase, opening)
 
     def test_no_manual_fallback_to_sensitive_inputs(self):
         reflect = (SKILLS / 'reflect/SKILL.md').read_text()
-        self.assertIn('agentic reflect --summary', reflect)
+        self.assertIn('agentic reflect --summary', (ROOT / 'BOOTSTRAP.md').read_text())
+        self.assertIn('Never open raw transcripts', reflect)
         self.assertNotIn('Open the transcript', reflect)
         delivery = (SKILLS / 'deliver/references/pull-requests.md').read_text()
         self.assertNotIn('read the full outgoing diff for credentials', delivery)

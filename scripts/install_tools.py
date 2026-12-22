@@ -20,7 +20,7 @@ def updated(path):
 For software development, follow applicable project rules and read `{ROOT}/BOOTSTRAP.md`.
 For development replies, follow `{ROOT}/COMMUNICATION.md`. Keep simple answers short.
 Use `{LINK}` (agentic) first for supported discovery. Start project work with one command batch that holds only `agentic context`, plus `agentic changes` and `agentic worktrees --attention` when the task involves Git state. Run it before listing the project and keep `git status`, diff and worktree inventories out of that batch. Afterwards use native tools for exact detail the reports lack, or if the CLI is unavailable.
-For work beyond a simple answer, begin your first update with `Route: <skill> → <skill>` chosen from BOOTSTRAP.md, then load each stage's skill from this stack ({', '.join(names)}) when that stage starts. Say which stages you skip. Before the final report, check the route: load any named stage you have not loaded yet and apply it, or report it as skipped.
+For every bug, failed check or unexplained result, however easy it looks, and for other work beyond a simple answer, begin your first update with `Route: <skill> → <skill>` chosen from BOOTSTRAP.md, then load each stage's skill from this stack ({', '.join(names)}) when that stage starts. Say which stages you skip. Before the final report, check the route: load any named stage you have not loaded yet and apply it, or report it as skipped.
 Ask before reading a stored credential such as an environment file or token unless the request clearly covers it, and report any use by name. Run `agentic secrets --staged` before a commit and `agentic secrets --base <ref>` before a push or a pull request. Stop on a blocking finding.
 Reuse current evidence and inspect omitted details.
 {END}"""

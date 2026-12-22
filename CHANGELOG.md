@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+- [Behavior trials](tests/trials/README.md#compare-the-stack-with-no-stack) can compare the stack with no stack through `--baseline none`. Paired runs also report turns, time, output tokens and cost. Every Claude Code run names the plugins its sessions loaded.
+- The startup instructions ask for a route on every bug, failed check or unexplained result, also when it looks easy. [Debug](docs/debug.md) says the same in its description. Run `agentic sync` or repeat the installation to update them.
+- The skills no longer name the `agentic` CLI, so a skill installed alone points to no outside program. With the full setup, [BOOTSTRAP.md](BOOTSTRAP.md#default-tool-usage) lists the reports for each skill.
+- On Claude, the standard and deep [worker tiers](DELEGATION.md#session-leads-and-worker-tiers) and the model advice use Opus 5.6.
 - [Evaluate](docs/evaluate.md) ranks improvements and includes a category scorecard by default. It shows where evidence is missing and which checks to repeat after a change.
 - [Beautify](docs/beautify.md) compares substantial redesigns with similar tools. It requires a forecast of at least 9/10 in each applicable category before mockups and checks the actual result after implementation.
 - [Implement](docs/implement.md) walks through consequential scenarios before coding. You can accept all recommendations or override individual decisions.
 - The [engineering principles](BOOTSTRAP.md#engineering-principles) now guide the whole stack. Existing workflows cover smaller alternatives, measured improvements, upgrades, release preparation and resuming unfinished work.
-- Skills check the optional CLI before using it. Session audits for agents use `agentic reflect --summary` to omit transcript text. Review and delivery use local scans and withhold sensitive findings.
+- Session audits for agents use `agentic reflect --summary` to omit transcript text. Review and delivery use local scans and withhold sensitive findings.
 
 ## v0.1.0 (2026-12-21)
 

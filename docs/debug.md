@@ -2,7 +2,7 @@
 
 [Skill guide](README.md) · [Agent instructions](../skills/debug/SKILL.md)
 
-Use this when observed behavior contradicts a requirement and the cause is uncertain. "Why does this happen?" requests a diagnosis. "Find and fix it" also authorizes a correction within the agreed scope. A new export format belongs in [implementation](implement.md).
+Use this when observed behavior contradicts a requirement and the cause is uncertain, also when the bug looks easy or you already suspect a cause. "Why does this happen?" requests a diagnosis. "Find and fix it" also authorizes a correction within the agreed scope. A new export format belongs in [implementation](implement.md).
 
 > The second page shows Plum. The CSV contains only Plum too, even though the export should contain every matching fruit. Find out why and fix it.
 

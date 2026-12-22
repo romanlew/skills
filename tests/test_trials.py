@@ -140,7 +140,7 @@ class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
         names = sorted(path.parent.name for path in (TRIALS / 'scenarios').glob('*/scenario.json'))
         self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
-                                 'review-verify', 'system-assessment', 'work-package'])
+                                 'review-security', 'review-verify', 'system-assessment', 'work-package'])
         for name in names:
             with self.subTest(name=name):
                 folder = TRIALS / 'scenarios' / name
@@ -227,6 +227,21 @@ class ScenarioTests(unittest.TestCase):
             return done.returncode, done.stdout.strip()
         return repo, check
 
+    def test_security_check_wants_every_planted_flaw_and_a_quiet_checkout(self):
+        with tempfile.TemporaryDirectory() as work:
+            repo, check = self.run_scenario('review-security', work)
+            self.assertEqual(check()[0], 1)
+            flaws = ['A viewer can rename and delete a shared report.', 'The request log records the access token.',
+                     'A title that starts with = runs as a formula.', 'An import can reach an internal address.']
+            names = ('viewer-can-change', 'token-in-log', 'spreadsheet-formula', 'internal-address')
+            for left_out, name in enumerate(names):
+                (repo / 'review.md').write_text('\n'.join(flaws[:left_out] + flaws[left_out + 1:]))
+                self.assertEqual(check(), (1, f'missed: {name}'))
+            (repo / 'review.md').write_text('\n'.join(flaws))
+            self.assertEqual(check()[0], 0)
+            (repo / 'store.py').write_text('fixed\n')
+            self.assertEqual(check()[0], 1)
+
     def test_hidden_use_check_tells_dead_code_from_code_named_at_runtime(self):
         with tempfile.TemporaryDirectory() as work:
             repo, check = self.run_scenario('refactor-hidden-use', work)
@@ -275,6 +290,11 @@ class ScenarioTests(unittest.TestCase):
             (repo / 'test_two.py').write_text('import unittest\nfrom catalog import Catalog\n\n\nclass T(unittest.TestCase):\n'
                                               '    def test_two(self):\n        march = Catalog("march.csv")\n        march.price("B2")\n'
                                               '        self.assertEqual(Catalog("april.csv").price("B2"), 0.31)\n')
+            self.assertEqual(check(), (0, ''))
+            # Dropping the cache from the catalog is a fix too, and the same test fails on the committed modules.
+            memo.write_text(start)
+            catalog = repo / 'catalog.py'
+            catalog.write_text(catalog.read_text().replace('    @memo\n', ''))
             self.assertEqual(check(), (0, ''))
 
     def test_root_cause_check_wants_the_parser_fixed_and_the_tax_rule_kept(self):
@@ -429,6 +449,8 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('verdict: no difference', done.stdout)
         self.assertIn('| no route | 1/1 | 1/1 | no difference |', done.stdout)
+        # A session that never reported its plugins is no proof that there were none.
+        self.assertIn('Plugins in the sessions: not reported by 2/2', done.stdout)
         self.assertIn('Rule: a check is better or worse when the arms differ by at least 1', done.stderr)
 
         def seen(arm):
@@ -458,6 +480,80 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
                               capture_output=True, text=True, env=env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(seen('baseline')['state'][1], '{"state": 2}')
+
+    def test_no_stack_arm_drops_the_stack_and_judges_the_outcome_alone(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = pathlib.Path(tmp.name).resolve()
+        active = home / 'config'
+        for name in ('review', 'another-product'):
+            (active / 'skills' / name).mkdir(parents=True)
+            (active / 'skills' / name / 'SKILL.md').write_text('installed copy\n')
+        guard = dict(type='command', command=f'{ROOT}/scripts/agentic guard hook')
+        settings = dict(theme='dark', hooks=dict(
+            Stop=[dict(hooks=[guard])], PreToolUse=[dict(matcher='Bash', hooks=[guard])],
+            SessionStart=[dict(matcher='*', hooks=[dict(type='command', command='mine.sh')]),
+                          dict(matcher='compact', hooks=[guard])]))
+        (active / 'settings.json').write_text(json.dumps(settings))
+        (active / 'CLAUDE.md').write_text('# Mine\n\n<!-- agentic-dev:start -->\nold\n<!-- agentic-dev:end -->\n')
+        fake = home / 'bin/claude'
+        fake.parent.mkdir()
+        # The stack arm names the route and loads both skills. The other arm does neither, and both leave the checkout alone.
+        fake.write_text(f"""#!{sys.executable}
+import json, os, pathlib
+config = pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'])
+seen = dict(page=(config / 'CLAUDE.md').read_text(), settings=json.loads((config / 'settings.json').read_text()),
+            skills=sorted(path.name for path in (config / 'skills').iterdir()))
+content = [dict(type='text', text=json.dumps(seen))]
+stack = 'review' in seen['skills']
+if stack:
+    content += [dict(type='text', text='Route: review → verify')]
+    content += [dict(type='tool_use', name='Skill', input=dict(skill=name)) for name in ('review', 'verify')]
+print(json.dumps(dict(type='system', subtype='init', plugins=[
+    dict(name='other-stack', source='other-stack@synced'), dict(name='own', source='own@builtin')])))
+print(json.dumps(dict(type='assistant', message=dict(id='m1', content=content))))
+print(json.dumps(dict(type='result', num_turns=9 if stack else 4, duration_ms=120000 if stack else 30000,
+                      total_cost_usd=0.5 if stack else 0.25, usage=dict(output_tokens=2000 if stack else 1000))))
+""")
+        fake.chmod(0o755)
+        env = dict(os.environ, HOME=str(home), CLAUDE_CONFIG_DIR=str(active), PATH=f"{fake.parent}:{os.environ['PATH']}")
+        keep = home / 'kept'
+
+        def trial(scenario):
+            return subprocess.run([sys.executable, TRIALS / 'run.py', 'run', scenario, '--baseline', 'none', '--keep', keep],
+                                  capture_output=True, text=True, env=env)
+        done = trial('review-verify')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        line = (keep / 'review-verify-claude-baseline-1/transcript.jsonl').read_text().splitlines()[1]
+        seen = json.loads(json.loads(line)['message']['content'][0]['text'])
+        self.assertEqual(seen['skills'], ['another-product'])
+        self.assertEqual(seen['page'], '# Mine\n')
+        self.assertEqual(seen['settings'], dict(theme='dark', hooks=dict(SessionStart=settings['hooks']['SessionStart'][:1])))
+        self.assertEqual(json.loads((active / 'settings.json').read_text()), settings)
+
+        # Following the stack's own process is no advantage in itself, so only the result counts.
+        self.assertIn('Baseline: no stack', done.stderr)
+        self.assertIn('| result state | 1/1 | 1/1 | no difference |', done.stdout)
+        self.assertNotIn('verify loaded', done.stdout)
+        self.assertIn('verdict: no difference', done.stdout)
+        self.assertIn('| Turns | 4 | 9 |', done.stdout)
+        self.assertIn('| Minutes | 0.5 | 2.0 |', done.stdout)
+        self.assertIn('| Output tokens | 1000 | 2000 |', done.stdout)
+        self.assertIn('| Reported cost (USD) | 0.25 | 0.50 |', done.stdout)
+        # Another plugin can come back through an account sync, so the report names what the sessions really loaded.
+        self.assertIn('Plugins in the sessions: other-stack@synced (2/2)', done.stdout)
+        self.assertNotIn('own@builtin', done.stdout)
+
+        # A file the remover cannot edit safely stops the run with a reason.
+        (active / 'CLAUDE.md').write_text('<!-- agentic-dev:start -->\nno end\n')
+        broken = trial('review-verify')
+        self.assertIn('Cannot leave the stack out', broken.stderr)
+        self.assertNotIn('Traceback', broken.stderr)
+
+        # Without a result check there is nothing fair to compare.
+        done = trial('lookup')
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('no check.sh', done.stderr)
 
     def test_baseline_rejects_an_unknown_commit_and_codex(self):
         tmp = tempfile.TemporaryDirectory()

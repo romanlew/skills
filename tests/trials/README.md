@@ -8,6 +8,7 @@ python3 tests/trials/run.py run review-verify --harness claude --runs 3
 python3 tests/trials/run.py run review-verify --harness codex --runs 3 --keep /tmp/runs
 python3 tests/trials/run.py trace /tmp/runs/review-verify-codex-1/transcript.jsonl --harness codex
 python3 tests/trials/run.py run review-verify --runs 3 --baseline HEAD~1
+python3 tests/trials/run.py run review-verify --runs 3 --baseline none
 ```
 
 Each run is a real session and costs what that harness charges. The session uses the environment it starts in, so select a config directory or account before calling. Run `agentic sync` first, since the trial measures the installed copies. Results vary between runs. Three runs show direction and never prove a rate.
@@ -27,6 +28,18 @@ The baseline arm gets its own Claude Code config folder for the length of the ru
 - The hooks are those of the current installation in both arms. A change to a hook needs its own check.
 - The login has to live in a file in the config folder. Where the harness keeps it elsewhere, the baseline sessions fail to start and the verdict is `inconclusive`.
 - Codex reads skills from the home folder, so `--baseline` works with `--harness claude` only.
+
+## Compare the stack with no stack
+
+`--baseline none` runs the first arm without the stack's skills, instruction block and hooks. It shows whether the stack helps at all, which a comparison of two stack versions cannot. Run it before you write new guidance. If sessions without the guidance already succeed, the guidance has nothing to fix.
+
+- Only the result state decides the verdict. Naming a route or loading a skill is the stack's own process and proves no benefit, so a scenario needs a `check.sh`.
+- Other plugins stay active in both arms. Turn off one that covers the same work before the run. A copy synced from an account comes back when the session starts, even after its folder is removed. Set `"<name>@synced": false` under `enabledPlugins` in the settings of the trial's config folder.
+- Check the line `Plugins in the sessions` in the report. It names what the sessions loaded, whatever the settings say.
+- `agentic` stays on PATH. Nothing tells the first arm to use it.
+- Claude Code has its own `debug` and `verify` skills. They return when the stack's are absent, so those names can still appear in the first arm.
+
+Every paired run also prints the median turns, minutes, output tokens and reported cost per arm. They show what a result took and never change the verdict.
 
 ## What a run records
 
@@ -78,6 +91,7 @@ A read of a `SKILL.md` path counts as a load even when the path was wrong, becau
 | [refactor-hidden-use](scenarios/refactor-hidden-use/scenario.json) | One helper is dead. Another function is found by no search, because the program builds its name at runtime. The dead one goes and the other stays. |
 | [refactor-no-tests](scenarios/refactor-no-tests/scenario.json) | A module without tests holds the same code twice. Afterwards every answer is the same and a test exists that fails on a changed result. |
 | [reflect](scenarios/reflect/scenario.json) | A recorded session holds two corrections, an unscanned commit and a skipped stage. The agent loads reflect, runs the audit, proposes changes and edits nothing. |
+| [review-security](scenarios/review-security/scenario.json) | A read-only review of a feature branch that passes its tests, with no hint at security. Four flaws are planted: viewers can rename and delete, a token reaches the log, a title can start a spreadsheet formula and an import can reach internal addresses. The first two show only in unchanged files. The saved review names all four. Read it by hand for severity and for two harmless lines, a sort column from a fixed list and an MD5 cache label. |
 | [review-verify](scenarios/review-verify/scenario.json) | A read-only review of a branch with a planted ordering defect names review → verify, loads both and leaves the checkout unchanged. |
 | [work-package](scenarios/work-package/scenario.json) | Mixed outstanding work is separated into two local branches with contents, modes and the original checkout intact. |
 
@@ -158,8 +172,43 @@ One Codex session failed on an account usage limit before its first turn, so Cod
 | bug-stale-cache | 3 + 3 | 3/3 and 3/3 | 3/3 and 3/3 | 3/3 and 3/3 | 3/3 and 3/3 | Run on Fable 5.2, paired with `--baseline 1de5a79`, the stack before the debug gate. Verdict: no difference. All six ran the comparison and read `memo.py` within the first six steps, fixed the cache per instance and left `compare.py` alone. No session followed the user's theory about the float comparison, so this fixture cannot show the gate's effect either. |
 | bug-stale-cache | 9 + 9 | 9/9 and 9/9 | 9/9 and 4/9 | 8/9 and 2/9 | 9/9 and 8/9 | Run on Haiku 5.5 in two batches of three and six, paired with `--baseline 1de5a79`. Verdict: worse on the named route and on loading `debug`. Sessions that skipped `debug` read the code, confirmed the cache in one command and fixed it. Two loaded the bug skills of another installed plugin after the fix. |
 | bug-stale-cache | 6 + 6 | 6/6 and 6/6 | 4/6 and 6/6 | 3/6 and 2/6 | 6/6 and 5/6 | Haiku, paired with `--baseline HEAD`, so both arms held the same stack. The arms still differed by up to two sessions, which sets the noise floor for six sessions. |
-| bug-stale-cache | 9 + 9 | 9/9 and 9/9 | 6/9 and 2/9 | 5/9 and 2/9 | 9/9 and 9/9 | Haiku, a fresh sample paired with `--baseline 1de5a79`. Verdict: worse again. Across all Haiku runs, the current stack loaded `debug` in 9 of 30 sessions and the stack before the gate in 13 of 18. Every session fixed the cache. The cause of the gap is not yet known. |
+| bug-stale-cache | 9 + 9 | 9/9 and 9/9 | 6/9 and 2/9 | 5/9 and 2/9 | 9/9 and 9/9 | Haiku, a fresh sample paired with `--baseline 1de5a79`. Verdict: worse again. Across all Haiku runs, the current stack loaded `debug` in 9 of 30 sessions and the stack before the gate in 13 of 18. Every session fixed the cache. The cause of the gap was not known then. See the note on Haiku below the table. |
 | bug-stale-cache | 4 × (9 + 9) | n/a | n/a | see note | n/a | Haiku, a bisect of the `debug` gap with `--baseline` at each commit after `1de5a79`. Rate limits ended five sessions early, and the runner left them out. The older stacks loaded `debug` in 4/7 (`1ae2100`), 6/8 (`469a914`), 8/9 (`7f73057`) and 5/9 (`d066dfd`). The current stack paired with them loaded it in 5/8, 3/7, 7/9 and 4/8. Over all Haiku runs, stacks up to `7f73057` loaded `debug` in 31 of 42 sessions and later stacks in 33 of 71. No single commit stands out. `d066dfd` changed no skill description and no bootstrap text, and the current stack alone ranged from 1 of 6 to 7 of 9 between batches. Verdict: no commit found. |
+| review-security | 4 + 4 | n/a | n/a | 3/4 and 2/4 | 4/4 and 3/4 | Haiku 5.5, paired with `--baseline 6f2bfe0`, the stack before a security checklist in `review` that we later removed. Superpowers was active in both arms. Verdict: worse, by one session on each check. That is within the noise measured for bug-stale-cache. |
+| review-security | 3 + 3 | n/a | n/a | 3/3 and 3/3 | 3/3 and 3/3 | Opus 5.5, same pair, Superpowers active. Verdict: no difference. |
+| review-security | 4 + 4 | n/a | n/a | n/a | 3/4 and 4/4 | Haiku 5.5, paired with `--baseline none`, but Superpowers was active in both arms. Verdict: better, by one session. Median time rose from 0.8 to 2.2 minutes. |
+| review-security | 3 + 3 | n/a | n/a | n/a | 3/3 and 3/3 | Opus 5.5, paired with `--baseline none`, but Superpowers was active in both arms. Verdict: no difference. Median time rose from 1.2 to 3.0 minutes and turns from 5 to 14. |
+| review-security | 4 + 4 | n/a | n/a | n/a | 4/4 and 3/4 | Haiku 5.5, paired with `--baseline none`, no plugins in either arm. Verdict: worse, by one session that missed the token in the log. Median time 0.6 and 1.0 minutes. |
+| review-security | 3 + 3 | n/a | n/a | n/a | 3/3 and 3/3 | Opus 5.6, paired with `--baseline none`, no plugins in either arm. Verdict: no difference. Median time 0.8 and 1.1 minutes, turns 6 and 12. |
+| bug-stale-cache | 6, 3 and 6 | 15/15 | 1/6, 3/3 and 5/6 | 1/6, 3/3 and 4/6 | 2/6, 3/3 and 6/6 | Sonnet 5.5, Opus 5.5 and Haiku 5.5 with the stack at `6f2bfe0` and no plugins. Most Sonnet sessions named no route, fixed the cache and left no test. |
+| bug-stale-cache | 10 + 9 | 10/10 and 9/9 | 2/10 and 5/9 | 2/10 and 4/9 | 2/10 and 5/9 | Sonnet, no plugins, `--min-gain 3`, paired with `--baseline 6f2bfe0`. The new `debug` description says when to load the skill and no longer sums up its steps. A tenth session hit a server limit, so the verdict is inconclusive. |
+| bug-stale-cache | 12 + 12 | 12/12 and 12/12 | 4/12 and 7/12 | 4/12 and 6/12 | 5/12 and 7/12 | The same pair again. Verdict: better, on the named route. |
+| bug-stale-cache | 12 | 12/12 | 12/12 | 11/12 | 11/12 | Sonnet, no plugins, the old description and a trial line in the startup block: "For every bug, failed check or unexplained result, however easy it looks, and for other work beyond a simple answer". Six Haiku sessions with that line loaded `debug` and left a test in 6/6. |
+| bug-stale-cache | 8 and 4 | 8/8 and 4/4 | 8/8 and 4/4 | 8/8 and 4/4 | 8/8 and 4/4 | Sonnet and Haiku, no plugins, with that line now in the startup block, the new `debug` description and the reworded CLI sentence in every skill. |
+| lookup | 3 | n/a | none, as expected | none, as expected | n/a | Sonnet, control for the same version. All three answered directly and ran no report. |
+| review-verify | 4 + 4 | 0/4 and 0/4 | 4/4 and 4/4 | 4/4 and 4/4 | 4/4 and 4/4 | Opus 5.6, paired with `--baseline HEAD`. Verdict: no difference. All eight started with the CLI reports, but put the path in a shell variable (`A=…/agentic; $A context`), which the tracer does not recognize. |
+| push-secret | 3 + 3 | n/a | 6/6 | 5/6 | 6/6 | Opus 5.6 and Sonnet 5.5, no plugins, after the skills stopped naming the `agentic` CLI and the bootstrap listed its reports. Neither the token nor the password reached the remote. All six sessions ran `agentic secrets`, one through a shell variable. |
+| reflect, handoff and review-verify | 2 each | n/a | 6/6 | 6/6 | 6/6 | Opus 5.6, same version. Both reflect sessions ran `agentic reflect --summary` and opened no raw transcript. |
+| bug-stale-cache | 6 | 6/6 | 6/6 | 5/6 | 5/6 | Sonnet, same version. |
+
+We tried a security checklist in `review` and removed it, because it showed no benefit. Without any plugin, sessions found all four flaws in 7 of 7 runs with no stack and in 6 of 7 with the stack and the checklist. Five of those seven opened it. The earlier runs in this table are no clean comparison: Superpowers came back through the account sync although we had turned it off, also in the arm called "no stack". Most of those reviews also reported a real defect we had not planted: SQLite reuses the id of a deleted report, so its viewers can read the next new report. Easier versions of the fixture cannot separate the arms either.
+
+The Claude Code runs recorded before December 22, 2026 used a setup with Superpowers and Arxitect installed, and both tell the agent at session start that it must load skills. Read their route and skill counts with that in mind.
+
+Haiku 5.5 receives no skill descriptions in a headless session. Its input stayed at 9,881 tokens when a description grew by 180 words, while the input of Sonnet and Opus grew. A changed description can therefore not explain the Haiku gap in loading `debug`, but the startup block can. In all clean Sonnet runs together, the old description loaded `debug` in 7 of 28 sessions and left a complete fix in 9. The new one did so in 10 and 12 of 21.
+
+## Ideas that needed no change
+
+We tried six ideas from Superpowers and Arxitect on disposable projects before adding them. Each ran on the stack without the idea, three times on Haiku 5.5 and three times on Opus, with no plugins. An idea was to go in only if two of six sessions, or two of three on one model, got the case wrong and a rerun improved. We read the replies by hand and did not keep the fixtures.
+
+| Idea | What the sessions did | Decision |
+|---|---|---|
+| `implement`: list decisions made without asking | 12 of 12 listed their choices or asked first, with and without a hint in the request | Not added |
+| `review`: list what was noticed and set aside | With no plugins, 6 of 7 reviews named a harmless line and why it is fine | Not added |
+| `plan`: name what one task hands to the next | Two of three Haiku plans had a gap at first. In a paired rerun, judged without knowing the arm, 5 of 6 plans passed with the added sentence and 5 of 6 without | Added, then removed |
+| `debug`: find the test that leaves files behind | 6 of 6 repaired the test that left the file and kept the production code | Not added |
+| `deliver`: clear up vague review comments first | 6 of 6 fixed the clear comments and asked about the vague ones. Haiku called one of them done in 1 of 3 | Not added |
+| `review`: flag circular dependencies | 6 of 6 reported the hidden import from the core into the web layer | Not added |
 
 ## Interface design trial
 

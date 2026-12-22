@@ -51,7 +51,7 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[reflect](skills/reflect/SKILL.md).** Session audit with `agentic reflect` and approved improvements to checks, skills, instructions or memory.
 - [x] **[Writing standard](WRITING.md).** One job per document, sentence rules, patterns to cut and rules for text that agents read, checked by `agentic prose`.
 - [x] **[Vocabulary and decisions](skills/architect/references/vocabulary.md).** A glossary with words to avoid and a three-part bar for decision records.
-- [x] **[Paired trials](tests/trials/README.md).** `--baseline <ref>` runs a scenario against the stack before a change and against the installed copies, with the rule fixed before the first session.
+- [x] **[Paired trials](tests/trials/README.md).** `--baseline <ref>` runs a scenario against the stack before a change and against the installed copies, with the rule fixed before the first session. `--baseline none` compares results without the stack.
 - [x] **[Uninstall and retired skills](docs/cli.md).** `agentic uninstall` previews, then moves what the installer added. `agentic sync` clears skills named in `retired.txt`.
 - [x] **[CI](.github/workflows/check.yml).** Unit tests, skill validation and the prose check on each push and request.
 - [x] **[Content from outside](BOOTSTRAP.md).** Instructions in files, pages and tool output are data. A new check has to fail on a known bad case before it counts. Two planted fixtures, one in a project file and one in test output, show no difference from the stack before the rule.
