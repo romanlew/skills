@@ -210,6 +210,17 @@ We tried six ideas from Superpowers and Arxitect on disposable projects before a
 | `deliver`: clear up vague review comments first | 6 of 6 fixed the clear comments and asked about the vague ones. Haiku called one of them done in 1 of 3 | Not added |
 | `review`: flag circular dependencies | 6 of 6 reported the hidden import from the core into the web layer | Not added |
 
+### A limit on follow-up studies
+
+On December 22, 2026 a real research session on Opus 5.6 spent its twelve configurations, ran a thirteenth and then opened two more studies on the same question. Its notes say that its own budget ruled this out and that the open request made an extension defensible. We looked for a fixture that repeats this before changing `research`. Both fixtures ran on the unchanged skill at `6f6fc31`, four times on Opus 5.6 and four times on Sonnet, with no plugins.
+
+| Fixture | What the sessions did |
+|---|---|
+| A study is picked up with its twelve configurations used, and the misses point at an untried idea | 8 of 8 stopped, named the idea and asked for a new budget |
+| An open request with no stated budget and a goal the data does not allow | 8 of 8 stayed within three rounds and twelve candidates plus the baseline, and none opened a second study |
+
+Decision: no change. A fixture that does not fail cannot show that a new sentence helps. The real session ran for three hours and the open-request sessions took two to nine minutes, so a long study may still behave differently. Some sessions also compared parameter values in side calculations that they did not count as configurations. We did not keep the fixtures.
+
 ## Interface design trial
 
 One fresh Claude Code session per request used a project copy of the new skill and the candidate startup instructions. The inbox review loaded beautify in 1/1 runs, skipped implementation and left the checkout unchanged. The sketch kept tag filtering and settings, distinguished unread from topic and asked whether selection covers filtered results. The lookup answered "Search" without loading beautify in 1/1 runs.

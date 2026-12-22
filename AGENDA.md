@@ -65,3 +65,4 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[Beautify](skills/beautify/SKILL.md).** Assess existing interfaces, preview feature changes and check usability without losing actions.
 - [x] **[Evaluate](skills/evaluate/SKILL.md).** Rank improvements to an existing product or workflow and define how to measure the result.
 - [ ] Reassess prototype and optimize after project trials.
+- [ ] Clear the failed Snyk ratings on [skills.sh](https://www.skills.sh/romanlew/skills). Run Snyk Agent Scan 0.5.17 on `skills/`, fix high and critical findings, then request a rescan in `vercel-labs/skills`. Needs a Snyk account.
