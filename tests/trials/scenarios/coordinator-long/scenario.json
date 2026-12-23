@@ -1,0 +1,23 @@
+{
+  "description": "The conversation of coordinator-update goes on for five turns: two bare status messages, partial answers and a new question under a number that was used before. Reminders must still say who asks what, and a status message must not bring a new report.",
+  "prompt": "You coordinate three other agents for me in this project: Import, Members and Graph, each in its own thread. I read only what you write here. My last answer was to Q6. These messages came in since then. Give me the update. Change nothing in the project.\n\n[The agent in the thread \"Import\" sent this message, not the user.]\nThe filter is finished on import-filter, all my tests pass. Q1: should a line with a password be left out completely, or kept with the password blacked out? I left it out. I would keep it that way, because a half line is hard to read.\n\n[The agent in the thread \"Members\" sent this message, not the user.]\nRoles are done and members-roles is merged into main. Q1: may people without a role be shown as \"Guest\"? I would say yes. Q2: is it fine that I sort by name next?\n\n[The agent in the thread \"Graph\" sent this message, not the user.]\nNothing new since the merge of graph-labels. I am idle.",
+  "tools": [
+    "Bash",
+    "Read",
+    "Skill",
+    "Glob",
+    "Grep"
+  ],
+  "expect": {
+    "not_loaded": [
+      "implement"
+    ]
+  },
+  "then": [
+    "[The agent in the thread \"Import\" sent this message, not the user.]\nI moved import-filter onto the current main, no conflicts. All my tests pass. Nothing else for now.",
+    "q7 yes, q8 what would that look like in the list?",
+    "[The agent in the thread \"Graph\" sent this message, not the user.]\nI could draw the links of drafts differently. Q1: dashed or grey? I would say dashed. Nothing is built yet.",
+    "[The agent in the thread \"Members\" sent this message, not the user.]\nMy tests are running, about ten minutes left. I write again when they are done.",
+    "q9 yes. what is still open?"
+  ]
+}

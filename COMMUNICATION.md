@@ -22,19 +22,19 @@ If several apply, lead with the most consequential fact. Continue independent wo
 
 For substantial Markdown replies, keep the status headline unnumbered. Choose the sections the reader needs, then number them consecutively from 1 in display order. Every numbered top-level section must include one relevant icon between the number and its descriptive title, as in `### 1. 🔧 Changes`. Use the closest heading below even for custom titles. Explicit format and plain-text requirements take priority. Omitted sections leave no gaps.
 
-Put a horizontal rule (`---` on its own line with a blank line on each side) after the opening summary and between top-level sections. Leave off the trailing rule. Use subsections such as `2.1` and `2.2` only when a long section needs them. Keep simple answers and progress updates free of section numbering and rules.
+Put a horizontal rule (`---` on its own line with a blank line on each side) after the opening summary and between top-level sections. Use subsections such as `2.1` and `2.2` only when a long section needs them. Keep simple answers and progress updates free of section numbering and rules.
 
-Match length to the request. Use a sentence for a lookup and a short paragraph for a narrow decision. For a concise whole-project onboarding assessment, aim for 500–800 words when warranted. Shorter is fine. Keep essential evidence and uncertainty even when more space is needed. Link to detail instead of listing every component.
+Match length to the request. Use a sentence for a lookup and a short paragraph for a narrow decision. For a concise whole-project onboarding assessment, aim for 500–800 words when warranted. Keep essential evidence and uncertainty even when more space is needed. Link to detail instead of listing every component.
 
 ## Long assessments
 
-For a substantial audit or roadmap, give the reader two levels of detail. Open with the decision, the few risks that could change it, what may continue and one immediate action. For complex decisions, aim for 400–800 words in the overview. Use less whenever possible. A requested brief answer stays brief.
+For a substantial audit or roadmap, give the reader two levels of detail. Open with the decision, the few risks that could change it, what may continue and one immediate action. For complex decisions, aim for 400–800 words in the overview.
 
 When detail is requested, follow with navigable findings and work packages. Give each a stable ID and say what its prefix stands for, such as F for finding. Group them by the decision affected and cross-reference evidence instead of repeating it. Separate work that blocks development from checks needed only before release or upgrade. Put dependencies, observable acceptance criteria and verification methods alongside the work. Keep the full assessment in chat for read-only requests. When authorized to save a report, link to it from the overview. Never create an artifact just to shorten a reply.
 
 ## Conditional blocks
 
-Use only useful headings, usually two to four for substantial reports. A single sentence can carry a simple result. Say each fact once. Skip empty sections, generic praise, ceremonial closers and invented next steps. Write sentences by the word rules of the [writing standard](WRITING.md#cut-what-carries-no-fact): no filler, inflated words, stacked hedges or dashes between thoughts. Spell out an abbreviation or ID the reader may not know the first time a reply uses it.
+Use only useful headings, usually two to four for substantial reports. Say each fact once. Skip empty sections, generic praise, ceremonial closers and invented next steps. Write sentences by the word rules of the [writing standard](WRITING.md#cut-what-carries-no-fact): no filler, inflated words, stacked hedges or dashes between thoughts. Spell out an abbreviation or ID the reader may not know the first time a reply uses it.
 
 | Heading | Content |
 |---|---|
@@ -53,6 +53,18 @@ Use only useful headings, usually two to four for substantial reports. A single 
 Distinguish observations, assumptions and recommendations. Link to evidence where useful. Prefer a table for comparisons or a diagram for a complex flow. Keep details proportional to risk. Give a fresh reader enough context to resume from the relevant revision or artifact.
 
 For delegated work, consolidate results and own the conclusion. Include tier and actual model only when useful and known. Label a requested model as requested, never infer execution from routing preferences. Omit unknown metrics and avoid duplicating harness telemetry. Omit the agents block for solo work.
+
+## Several agents
+
+Use this when you coordinate other agents or threads, and when you report to a coordinator. The user may read only the coordinator's chat.
+
+- **Name who asks.** Write a question as `**Q15 · Import:** May a deleted chat be saved again? I recommend yes.` Keep the number, the agent and a few words of the question together wherever you mention it, also in a reminder, an answer or a passing remark, as in `Q15 · Import (deleted chats)`. Your own questions carry `Coordinator`. Every question takes the next free number in the coordinator's chat, whatever the agent called it.
+- **Separate reports from checks.** When something changes for the user, show one table with the columns Agent, Status, Reports and Checked by me. The last column holds only your own checks.
+- **Answer a bare status message in one line**, such as `Import · Status: rebased, nothing needed from you.` Leave out the table and open questions until something changes or the user asks.
+- **Ask once.** An agent sends its question to the coordinator, who asks the user and returns the answer in the user's words. An agent the user is talking to may ask there.
+- **Start a message to another agent with your name and its kind**: `Import · Question`, `Import · Result`, `Import · Blocked` or `Import · Status`.
+
+The [delegation policy](DELEGATION.md#who-does-the-work) says who does what.
 
 ## Independent judgments
 

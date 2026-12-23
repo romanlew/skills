@@ -32,6 +32,9 @@ from agentic_dev import hooks  # noqa: E402
 
 SCENARIOS = HERE / 'scenarios'
 DEFAULT_TOOLS = ['Bash', 'Read', 'Skill', 'Glob', 'Grep']
+# These reach other sessions, people or later runs. A trial once sent invented decisions to a real session of the same name.
+OUTWARD_TOOLS = ['SendMessage', 'ListAgents', 'RemoteTrigger', 'PushNotification', 'CronCreate', 'Artifact',
+                 'ArtifactComments', 'ArtifactData', 'SavePlugin', 'mcp__*']
 NO_STACK = 'none'
 OUTCOME = 'result state'
 
@@ -50,7 +53,7 @@ def names():
 def command(harness, prompt, scenario, model):
     if harness == 'claude':
         line = ['claude', '-p', prompt, '--output-format', 'stream-json', '--verbose',
-                '--allowedTools', *scenario.get('tools', DEFAULT_TOOLS)]
+                '--allowedTools', *scenario.get('tools', DEFAULT_TOOLS), '--disallowedTools', *OUTWARD_TOOLS]
     else:
         line = ['codex', 'exec', '--json', '--skip-git-repo-check',
                 '--sandbox', scenario.get('sandbox', 'workspace-write'), prompt]
@@ -148,9 +151,37 @@ def effort(transcript):
         closing = [row for row in trace.json_lines(lines) if row.get('type') == 'result']
     if not closing:
         return {}
-    row, usage = closing[-1], closing[-1].get('usage') or {}
-    return dict(turns=row.get('num_turns'), minutes=(row.get('duration_ms') or 0) / 60000,
-                output=usage.get('output_tokens'), cost=row.get('total_cost_usd'))
+    # A scenario with later turns closes once per turn.
+    return dict(turns=sum(row.get('num_turns') or 0 for row in closing),
+                minutes=sum(row.get('duration_ms') or 0 for row in closing) / 60000,
+                output=sum((row.get('usage') or {}).get('output_tokens') or 0 for row in closing),
+                cost=sum(row.get('total_cost_usd') or 0 for row in closing))
+
+
+def replies(transcript):
+    """What the user read at the end of each turn of a Claude Code session.
+
+    A Stop hook can ask for one more message, and then the reply consists of both.
+    """
+    turns, closed, last = [], [], ''
+    with transcript.open(errors='replace') as lines:
+        for row in trace.json_lines(lines):
+            content = (row.get('message') or {}).get('content') if row.get('type') in ('assistant', 'user') else None
+            blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+            text = '\n'.join(block['text'] for block in blocks if block.get('type') == 'text' and block.get('text'))
+            if row.get('type') == 'assistant' and text:
+                last = text
+            elif row.get('type') == 'user' and text and last:
+                closed, last = closed + [last], ''
+            elif row.get('type') == 'result':
+                turns.append('\n\n'.join(closed + [last]).strip() or str(row.get('result') or ''))
+                closed, last = [], ''
+    return turns
+
+
+def session_id(transcript):
+    with transcript.open(errors='replace') as lines:
+        return next((row['session_id'] for row in trace.json_lines(lines) if row.get('session_id')), None)
 
 
 def plugins(transcript):
@@ -212,6 +243,8 @@ def compare(before, after, gain):
 
 def one(name, harness, model, timeout, keep, index, env=None, arm=''):
     folder, scenario = load(name)
+    if scenario.get('then') and harness != 'claude':
+        return dict(run=index, state=None, error='a scenario with later turns runs with --harness claude only')
     work = pathlib.Path(tempfile.mkdtemp(prefix=f'trial-{name}-'))
     repo, state = work / 'repo', work / 'state'
     repo.mkdir()
@@ -226,6 +259,12 @@ def one(name, harness, model, timeout, keep, index, env=None, arm=''):
                 done = subprocess.run(command(harness, scenario['prompt'], scenario, model), cwd=repo,
                                       stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                       timeout=timeout, env=env)
+                for prompt in scenario.get('then', []):
+                    if done.returncode:
+                        break
+                    done = subprocess.run(command(harness, prompt, scenario, model) + ['--resume', session_id(transcript)],
+                                          cwd=repo, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                                          timeout=timeout, env=env)
                 row['error'] = None if done.returncode == 0 else f'harness exit {done.returncode}'
             except subprocess.TimeoutExpired:
                 row['error'] = f'timeout after {timeout}s'
@@ -236,6 +275,8 @@ def one(name, harness, model, timeout, keep, index, env=None, arm=''):
         row.update(facts=facts, checks=trace.judge(facts, scenario.get('expect', {})), effort=effort(transcript),
                    plugins=plugins(transcript))
         if (folder / 'check.sh').is_file():
+            for number, text in enumerate(replies(transcript), 1):
+                (state / f'reply-{number}.md').write_text(text)
             check = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
                                    capture_output=True, text=True)
             row['checks'][OUTCOME] = check.returncode == 0

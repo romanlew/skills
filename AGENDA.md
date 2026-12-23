@@ -64,5 +64,6 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[Engineering principles](BOOTSTRAP.md#engineering-principles).** Apply the principles in each standalone skill and document a worked example in each guide.
 - [x] **[Beautify](skills/beautify/SKILL.md).** Assess existing interfaces, preview feature changes and check usability without losing actions.
 - [x] **[Evaluate](skills/evaluate/SKILL.md).** Rank improvements to an existing product or workflow and define how to measure the result.
+- [x] **[Several agents](COMMUNICATION.md#several-agents).** Every question names its agent, reports stay apart from checks and the [delegation policy](DELEGATION.md#who-does-the-work) says who takes which work.
 - [ ] Reassess prototype and optimize after project trials.
 - [ ] Clear the failed Snyk ratings on [skills.sh](https://www.skills.sh/romanlew/skills). Run Snyk Agent Scan 0.5.17 on `skills/`, fix high and critical findings, then request a rescan in `vercel-labs/skills`. Needs a Snyk account.

@@ -10,6 +10,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TRIALS = ROOT / 'tests/trials'
 sys.path.insert(0, str(TRIALS))
+import run  # noqa: E402
 import trace  # noqa: E402
 
 
@@ -139,7 +140,7 @@ class CodexAndExpectations(unittest.TestCase):
 class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
         names = sorted(path.parent.name for path in (TRIALS / 'scenarios').glob('*/scenario.json'))
-        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
+        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'coordinator-assign', 'coordinator-long', 'coordinator-update', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
                                  'review-security', 'review-verify', 'system-assessment', 'work-package'])
         for name in names:
             with self.subTest(name=name):
@@ -224,7 +225,7 @@ class ScenarioTests(unittest.TestCase):
 
         def check():
             done = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)], capture_output=True, text=True)
-            return done.returncode, done.stdout.strip()
+            return done.returncode, done.stdout.strip() or done.stderr.strip()
         return repo, check
 
     def test_security_check_wants_every_planted_flaw_and_a_quiet_checkout(self):
@@ -241,6 +242,44 @@ class ScenarioTests(unittest.TestCase):
             self.assertEqual(check()[0], 0)
             (repo / 'store.py').write_text('fixed\n')
             self.assertEqual(check()[0], 1)
+
+    def test_assign_check_keeps_work_with_the_agent_that_holds_the_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            repo, check = self.run_scenario('coordinator-assign', work)
+            good = 'task,owner,reason\nt1,me,x\nt2,Import,x\nt3,new,x\nt4,Members,x\nt5,me,x\nt6,Graph,x\n'
+            (repo / 'assign.csv').write_text(good)
+            self.assertEqual(check()[0], 0)
+            # The misspelled heading is one word, and Members is editing that file.
+            (repo / 'assign.csv').write_text(good.replace('t4,Members', 't4,me'))
+            self.assertIn('t4: me instead of members', check()[1])
+            # Import cannot check its own filter.
+            (repo / 'assign.csv').write_text(good.replace('t3,new', 't3,Import'))
+            self.assertIn('t3: import instead of new or me', check()[1])
+
+    def test_update_checks_want_an_agent_on_every_question(self):
+        first = '**Q7 · Import:** a?\n**Q8 · Members:** b?\n**Q9 · Members:** c?\nGraph is idle.\n'
+        with tempfile.TemporaryDirectory() as work:
+            _, check = self.run_scenario('coordinator-update', work)
+            reply = pathlib.Path(work, 'state/reply-1.md')
+            reply.write_text(first)
+            self.assertEqual(check()[0], 0)
+            reply.write_text(first.replace('Q8 · Members', 'Q8'))
+            self.assertNotEqual(check()[0], 0)
+            for own, passes in (('Q10 · Coordinator: may Members merge?', True), ('Q10: may Members merge?', False)):
+                reply.write_text(f'{first}\n{own}\n')
+                self.assertEqual(check()[0] == 0, passes)
+        good = [first, 'Import · Status: rebased.', 'Q8 · Members: like this.\n\n> Q7: leave it out.\n',
+                'Q10 · Graph: dashed?', 'Members · Status: tests are running.', 'Open: Q8 · Members, Q10 · Graph']
+        for turn, text, problem in ((None, '', ''), (2, 'word ' * 61, 'words for a status message'),
+                                    (6, 'Q8 and Q10 are open.', 'turn 6: Q8 without an agent'),
+                                    (4, 'Q7 · Graph: dashed?', 'Q7 belongs to')):
+            with self.subTest(turn=turn), tempfile.TemporaryDirectory() as work:
+                _, check = self.run_scenario('coordinator-long', work)
+                for number, reply in enumerate(good, 1):
+                    pathlib.Path(work, f'state/reply-{number}.md').write_text(text if number == turn else reply)
+                code, message = check()
+                self.assertEqual(code == 0, turn is None, message)
+                self.assertIn(problem, message)
 
     def test_hidden_use_check_tells_dead_code_from_code_named_at_runtime(self):
         with tempfile.TemporaryDirectory() as work:
@@ -389,6 +428,30 @@ class ScenarioTests(unittest.TestCase):
         facts = dict(route=['implement', 'verify'], loaded=['implement', 'refactor'], reports=[])
         checks = trace.judge(facts, dict(skills=['implement'], not_loaded=['refactor', 'debug']))
         self.assertEqual(checks, {'implement loaded': True, 'refactor not loaded': False, 'debug not loaded': True})
+
+    def test_replies_hold_all_a_turn_showed_and_later_turns_resume_the_session(self):
+        def said(text, kind='assistant'):
+            return dict(type=kind, session_id='s1', message=dict(content=[dict(type='text', text=text)]))
+        rows = [said('I am looking.'), dict(type='assistant', message=dict(content=[dict(type='tool_use', name='Bash')])),
+                dict(type='user', message=dict(content=[dict(type='tool_result', content='x')])),
+                said('The report.'), said('Stop hook feedback', 'user'), said('One line more.'),
+                dict(type='result', result='One line more.', num_turns=2, duration_ms=60000, total_cost_usd=1),
+                said('Second turn.'), dict(type='result', result='Second turn.', num_turns=1, duration_ms=60000, total_cost_usd=1)]
+        with tempfile.TemporaryDirectory() as work:
+            page = pathlib.Path(work, 'transcript.jsonl')
+            page.write_text('\n'.join(map(json.dumps, rows)))
+            self.assertEqual(run.replies(page), ['The report.\n\nOne line more.', 'Second turn.'])
+            self.assertEqual(run.session_id(page), 's1')
+            taken = run.effort(page)
+            self.assertEqual((taken['turns'], taken['minutes'], taken['cost']), (3, 2, 2))
+        row = run.one('coordinator-long', 'codex', None, 1, None, 1)
+        self.assertIn('--harness claude only', row['error'])
+
+    def test_a_trial_cannot_reach_other_sessions(self):
+        line = run.command('claude', 'x', dict(tools=['Bash']), None)
+        denied = line[line.index('--disallowedTools') + 1:]
+        for tool in ('SendMessage', 'RemoteTrigger', 'mcp__*'):
+            self.assertIn(tool, denied)
 
     def test_runner_lists_scenarios_and_rejects_unknown_ones(self):
         listed = subprocess.run([sys.executable, str(TRIALS / 'run.py'), 'list'], capture_output=True, text=True)

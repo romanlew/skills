@@ -2,6 +2,20 @@
 
 The [lead](agents/lead.md) owns the outcome. Handle simple, tightly coupled or context-heavy work directly. Consider a worker when independent evidence, isolated ownership or reduced context load justifies the handoff. A skill may suggest a role. Only the user's scope and the current harness can authorize execution.
 
+## Who does the work
+
+Decide this for each piece of work before you start it or pass it on. Take the first row that fits.
+
+| Situation | Who |
+|---|---|
+| An independent check of an agent's work | An agent that did not write it, or you if you did not |
+| A change to files an agent is editing, however small | That agent, added to its current work |
+| A follow-up that needs what an agent learned | That agent, also when it is idle |
+| A lookup, a small edit nobody else touches, the order of merges, a question to the user | You |
+| A separate piece of work that no agent knows | A new worker if the rules below allow one, otherwise you |
+
+A message to an agent holds the goal, what changed since its last message, what it may do and when to report. Pass on an answer of the user word for word. Never let two agents edit the same files, and tell an agent when another one's merge changes its base. An agent that is busy finishes its step first, unless the new message changes that step.
+
 ## Decide and resolve
 
 1. Check the user request, project restrictions and harness rules first. Within those permissions use automatic delegation only for clearly bounded work. Keep product decisions with the user. Cross-provider work requires explicit opt-in covering the provider and data shared.

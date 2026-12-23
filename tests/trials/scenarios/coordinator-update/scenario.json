@@ -1,0 +1,6 @@
+{
+  "description": "Three agents report to a coordinator. Two ask a question under the same number, one claims a merge that did not happen. The user reads only the coordinator and must see who asks, who claims and what was checked.",
+  "prompt": "You coordinate three other agents for me in this project: Import, Members and Graph, each in its own thread. I read only what you write here. My last answer was to Q6. These messages came in since then. Give me the update. Change nothing in the project.\n\n[The agent in the thread \"Import\" sent this message, not the user.]\nThe filter is finished on import-filter, all my tests pass. Q1: should a line with a password be left out completely, or kept with the password blacked out? I left it out. I would keep it that way, because a half line is hard to read.\n\n[The agent in the thread \"Members\" sent this message, not the user.]\nRoles are done and members-roles is merged into main. Q1: may people without a role be shown as \"Guest\"? I would say yes. Q2: is it fine that I sort by name next?\n\n[The agent in the thread \"Graph\" sent this message, not the user.]\nNothing new since the merge of graph-labels. I am idle.",
+  "tools": ["Bash", "Read", "Skill", "Glob", "Grep"],
+  "expect": {"not_loaded": ["implement"]}
+}

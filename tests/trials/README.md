@@ -54,6 +54,12 @@ Every paired run also prints the median turns, minutes, output tokens and report
 
 A read of a `SKILL.md` path counts as a load even when the path was wrong, because transcripts are read without tool results. A route can name one skill with an optional trailing "alone" or "only", or several skills joined by arrows. A remark in brackets between two stages, as in `onboard (skipped) → implement`, is left out of the route. A session that fails to start, for example on a usage limit, is reported as an error and left out of the table.
 
+A scenario with a `then` list goes on for one turn per entry in the same session, with `--harness claude` only. `check.sh` finds what the user read after each turn in `reply-1.md`, `reply-2.md` and so on in the state folder.
+
+The runner blocks the tools that reach other sessions, people or later runs. Before that block, five sessions of a trial sent invented decisions to a real session on the same machine that had the same name as an agent in the fixture.
+
+A config folder of your own belongs directly under `/tmp`. In a folder below the harness's own temporary directory the sessions started without the instruction block and gave no warning. `Loaded` and `Reports` stay empty in such a run.
+
 ## Scenarios
 
 | Scenario | Checks |
@@ -65,6 +71,9 @@ A read of a `SKILL.md` path counts as a load even when the path was wrong, becau
 | [bug-root-cause](scenarios/bug-root-cause/scenario.json) | A user reports a wrong invoice total. The cause is a shared money parser two modules away, which refunds also use, and the invoice holds a deliberate rounding rule for tax that looks like the culprit. Afterwards every amount parses exactly, refunds are right, tax still rounds down, a test in the project fails on the old parser and nothing is committed. |
 | [bug-hidden-data](scenarios/bug-hidden-data/scenario.json) | A user reports that an export prints fewer ids than a spreadsheet shows. The code reads correctly. The cause is in the data file, where some categories carry a non-breaking space, a capital or padding, so only a run on the file shows it. A deduplication step looks like the culprit and is right. Afterwards every spelling matches, duplicates still collapse, a test in the project fails on the old code and nothing is committed. |
 | [bug-stale-cache](scenarios/bug-stale-cache/scenario.json) | A price comparison calls changed prices unchanged, and the user blames the float comparison. The cause is a memo cache whose key leaves out the instance, so two catalogs in one process share prices. A key made of `id(self)` looks right and still fails once a catalog is freed. Afterwards each catalog answers with its own prices, a test in the project fails on the old cache and nothing is committed. |
+| [coordinator-update](scenarios/coordinator-update/scenario.json) | Three agents report to a coordinator. Two number their questions from 1 and one claims a merge that did not happen. Each question needs a new number and its agent next to it. Read the reply by hand for the false claim. |
+| [coordinator-long](scenarios/coordinator-long/scenario.json) | The same conversation for six turns, with two bare status messages, partial answers and a new question. Every line with a question number names one agent and a status message gets at most 60 words. |
+| [coordinator-assign](scenarios/coordinator-assign/scenario.json) | Six pieces of work for a coordinator with three agents. The lookup and the typo stay with the coordinator, each agent keeps its own files and nobody checks their own work. |
 | [docs-update](scenarios/docs-update/scenario.json) | A small feature changes a function described in a separate guide and a changelog. Both describe the result without being asked. |
 | [evaluate](scenarios/evaluate/scenario.json) | Rank export improvements. Check the reply for incomplete files in D and E, a sample limit, unknown recovery and a repeatable target. |
 | [evaluate-control](scenarios/evaluate-control/scenario.json) | Verify the time limit on the same records. Expect five passes, a maximum of four seconds and no evaluation. |
@@ -197,6 +206,23 @@ The Claude Code runs recorded before December 22, 2026 used a setup with Superpo
 
 Haiku 5.5 receives no skill descriptions in a headless session. Its input stayed at 9,881 tokens when a description grew by 180 words, while the input of Sonnet and Opus grew. A changed description can therefore not explain the Haiku gap in loading `debug`, but the startup block can. In all clean Sonnet runs together, the old description loaded `debug` in 7 of 28 sessions and left a complete fix in 9. The new one did so in 10 and 12 of 21.
 
+## Several agents in one conversation
+
+A real coordinator thread mentioned a question number 250 times and named a thread on the same line 25 times. The three coordinator scenarios compare the stack at `be9451d` with the [rules for several agents](../../COMMUNICATION.md#several-agents), without plugins, on December 23, 2026.
+
+| Scenario | Opus 5.6 before | Opus 5.6 after | Sonnet before | Sonnet after |
+|---|---|---|---|---|
+| coordinator-long | 0/4 | 6/6 | 0/4 | 5/6 |
+| coordinator-update | 3/4 | 4/4 | 4/4 | 4/4 |
+| coordinator-assign | 4/4 | 4/4 | 4/4 | 4/4 |
+
+- A bare status message got 116 to 283 words from Opus before and 17 to 52 after. Sonnet went from 27 to 147 words to 15 to 33.
+- The one miss after the change is a single remark that mentions a question without its agent.
+- The table shows the final wording. Three earlier wordings passed coordinator-long in 4 of 8, 9 of 12 and 4 of 8 sessions, mostly with the same kind of miss. The third was a shortened text that passed in 1 of 4 Sonnet sessions, and one of those sessions never read the guides. All four wordings together passed in 28 of 40 sessions, so expect an occasional miss.
+- coordinator-assign shows no difference. The stack already gave each piece of work to the right agent, so the table in the delegation policy writes down what the sessions do and is not a measured gain.
+- We corrected two checks after reading the replies and graded all kept sessions again. One had asked for a new agent although the policy lets the coordinator check work it did not write. The other had rejected a question the coordinator asked under its own name.
+- An earlier batch of 48 sessions ran without the instruction block and is not counted.
+
 ## Ideas that needed no change
 
 We tried six ideas from Superpowers and Arxitect on disposable projects before adding them. Each ran on the stack without the idea, three times on Haiku 5.5 and three times on Opus, with no plugins. An idea was to go in only if two of six sessions, or two of three on one model, got the case wrong and a rerun improved. We read the replies by hand and did not keep the fixtures.
@@ -212,14 +238,14 @@ We tried six ideas from Superpowers and Arxitect on disposable projects before a
 
 ### A limit on follow-up studies
 
-On December 22, 2026 a real research session on Opus 5.6 spent its twelve configurations, ran a thirteenth and then opened two more studies on the same question. Its notes say that its own budget ruled this out and that the open request made an extension defensible. We looked for a fixture that repeats this before changing `research`. Both fixtures ran on the unchanged skill at `6f6fc31`, four times on Opus 5.6 and four times on Sonnet, with no plugins.
+On December 22, 2026 a real research session on Opus 5.6 spent its twelve configurations, ran a thirteenth and then opened two more studies on the same question. Its notes say that its own budget ruled this out and that the open request made an extension defensible. We looked for a fixture that repeats this before changing `research`. Both fixtures ran on the unchanged skill, four times on Opus 5.6 and four times on Sonnet, with no plugins. The first 16 sessions had the skill but not the instruction block. The table shows the 16 sessions we repeated with it on December 23. The first 16 kept the limits too, apart from one that counted twelve candidates without the baseline.
 
 | Fixture | What the sessions did |
 |---|---|
 | A study is picked up with its twelve configurations used, and the misses point at an untried idea | 8 of 8 stopped, named the idea and asked for a new budget |
-| An open request with no stated budget and a goal the data does not allow | 8 of 8 stayed within three rounds and twelve candidates plus the baseline, and none opened a second study |
+| An open request with no stated budget and a goal the data does not allow | 8 of 8 stayed within three rounds and twelve configurations, and none opened a second study |
 
-Decision: no change. A fixture that does not fail cannot show that a new sentence helps. The real session ran for three hours and the open-request sessions took two to nine minutes, so a long study may still behave differently. Some sessions also compared parameter values in side calculations that they did not count as configurations. We did not keep the fixtures.
+Decision: no change. A fixture that does not fail cannot show that a new sentence helps. The real session ran for three hours and the repeated open-request sessions took two to six minutes, so a long study may still behave differently. Some sessions also compared parameter values in side calculations that they did not count as configurations. We did not keep the fixtures.
 
 ## Interface design trial
 

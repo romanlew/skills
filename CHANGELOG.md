@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When you coordinate [several agents](COMMUNICATION.md#several-agents), every question names its agent, reports stay apart from what the coordinator checked and a bare status message gets one line. The [delegation policy](DELEGATION.md#who-does-the-work) says when an existing agent, a new worker or the coordinator does the work.
+- [Behavior trials](tests/trials/README.md) can hold a conversation of several turns and can no longer send messages to your other sessions.
 - [Behavior trials](tests/trials/README.md#compare-the-stack-with-no-stack) can compare the stack with no stack through `--baseline none`. Paired runs also report turns, time, output tokens and cost. Every Claude Code run names the plugins its sessions loaded.
 - The startup instructions ask for a route on every bug, failed check or unexplained result, also when it looks easy. [Debug](docs/debug.md) says the same in its description. Run `agentic sync` or repeat the installation to update them.
 - The skills no longer name the `agentic` CLI, so a skill installed alone points to no outside program. With the full setup, [BOOTSTRAP.md](BOOTSTRAP.md#default-tool-usage) lists the reports for each skill.

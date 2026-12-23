@@ -10,6 +10,8 @@ For a session preference, read the current selection with `t3_thread_configure` 
 4. Use a separate worktree when the task needs independent writes. It starts at a commit, so account for relevant uncommitted changes before reviewing or testing. Worktree isolation does not enforce read-only access. Respect the session's runtime and permission restrictions.
 5. Follow the tool's returned next action for completion, cancellation or errors. Keep the task ID for coordination. If a target is unavailable or access cannot be honored, stop that delegation and explain the limitation. Never switch providers or execution mechanisms to bypass restrictions.
 
+For work that belongs to an [existing agent](../DELEGATION.md#who-does-the-work), read its thread and send the message with `t3_thread_send`. A new `delegate_task` starts without what that thread learned. Name an agent by its thread title and use the thread's `link` in the [table of agents](../COMMUNICATION.md#several-agents). T3 Code shows an incoming message in the coordinator's chat as it was sent, so ask threads to start it as that section says.
+
 For a routing assessment, compare the resolver preference with the actual launch request and the worker run's executed model when exposed. Native inheritance can leave the worker model unknown. A thread default, requested model or completed worker message alone proves no execution identity.
 
 ## Delivery
