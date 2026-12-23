@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Run from a checkout or download this file on its own.
+# Install the whole stack: curl -fsSL https://raw.githubusercontent.com/romanlew/skills/main/install.sh | bash
+# From a checkout, bash install.sh lets you choose the agent, the scope and the parts.
+{ # Bash reads to the closing brace before it runs anything, so a download that breaks off does nothing.
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-repo=https://github.com/romanlew/skills.git
+repo=https://github.com/romanlew/skills
+cli="$HOME/.local/bin/agentic"
 # With curl | bash, stdin contains the script. Read answers from the terminal.
 script_dir=
 if [[ -n ${BASH_SOURCE[0]:-} ]]; then
   script_dir=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
   exec 3<&0
 else
-  exec 3</dev/tty || fail "Run this installer from an interactive terminal."
+  { exec 3</dev/tty; } 2>/dev/null || fail "Run this installer from an interactive terminal."
 fi
 case $(uname -s) in
   Darwin) platform=macOS ;;
@@ -24,31 +27,164 @@ command -v npx >/dev/null && node -e '
   process.exit(major > 22 || (major === 22 && minor >= 20) ? 0 : 1)
 ' || fail "Install Node.js 22.20.0 or newer with npm and npx, then retry."
 
-if [[ -n "$script_dir" && -f "$script_dir/BOOTSTRAP.md" && -d "$script_dir/skills" ]]; then
-  root=$script_dir
-else
-  command -v git >/dev/null || fail "Install Git to download Agentic Dev."
-  # Without a named directory the checkout lands in the directory the installer runs in.
-  root=${AGENTIC_DEV_DIR:-"$PWD/skills"}
-  if [[ -e "$root" || -L "$root" ]]; then
-    [[ -d "$root/.git" || -f "$root/.git" ]] || fail "$root already exists and holds no Agentic Dev checkout. Change to another directory or set AGENTIC_DEV_DIR to an unused path."
-    case $(git -C "$root" config --get remote.origin.url) in
-      "$repo"|"${repo%.git}"|git@github.com:romanlew/skills.git) ;;
-      *) fail "Different repository at $root. Change to another directory or set AGENTIC_DEV_DIR to an unused path." ;;
+python_ok() { python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; }
+
+choose_agents() {
+  printf '1) Codex\n2) Claude Code\n3) Both\n'
+  read -r -u 3 -p 'Choose an agent [1-3]: ' choice
+  case "$choice" in
+    1) agents=(codex) ;;
+    2) agents=(claude-code) ;;
+    3) agents=(codex claude-code) ;;
+    *) fail "Choose 1, 2 or 3. Nothing installed." ;;
+  esac
+}
+
+# The global instruction file of each chosen agent.
+find_instructions() {
+  files=()
+  for agent in "${agents[@]}"; do
+    case "$agent" in
+      codex) config=${CODEX_HOME:-"$HOME/.codex"}
+             file="$config/AGENTS.md"
+             override="$config/AGENTS.override.md"
+             if [[ -f "$override" ]] && python3 -c 'import pathlib, sys; sys.exit(not pathlib.Path(sys.argv[1]).read_text().strip())' "$override"; then
+               file=$override
+             fi ;;
+      claude-code) file="${CLAUDE_CONFIG_DIR:-"$HOME/.claude"}/CLAUDE.md" ;;
     esac
-    printf 'Reusing checkout without pulling changes.\n'
-  else
-    printf 'Agentic Dev will be downloaded into %s\n' "$root"
-    printf 'The checkout has to stay there. To keep it elsewhere, answer n, change to that directory and run the installer again.\n'
-    read -r -u 3 -p 'Download here? [y/N] ' answer
-    case "$answer" in
-      y|Y|yes|YES) ;;
-      *) printf 'Nothing downloaded.\n'; exit 0 ;;
-    esac
-    git clone -- "$repo" "$root" </dev/null || fail "Clone failed. Check your GitHub access and destination."
+    [[ "$file" == /* ]] || fail "Set an absolute agent config directory."
+    files+=("$file")
+  done
+}
+
+verify_copies() {
+  for dir in "${dirs[@]}"; do
+    for source in "$root"/skills/*; do
+      [[ -f "$source/SKILL.md" ]] || continue
+      diff -qr "$source" "$dir/${source##*/}" || fail "Check the installation in $dir."
+    done
+  done
+}
+
+# Without a checkout beside the script: download the shared files and set up everything for this user.
+install_download() {
+  command -v curl >/dev/null && command -v tar >/dev/null || fail "Install curl and tar, then retry."
+  python_ok || fail "Install Python 3.10 or newer, then retry."
+  root=${AGENTIC_DEV_DIR:-"${XDG_DATA_HOME:-"$HOME/.local/share"}/agentic-dev"}
+  mark=.agentic-dev-download
+  [[ "$root" == /* ]] || fail "Set AGENTIC_DEV_DIR to an absolute path."
+  if [[ -L "$cli" || -e "$cli" ]]; then
+    target=$(readlink "$cli" || true)
+    other=${target%/scripts/agentic}
+    if [[ "$target" != "$root/scripts/agentic" ]]; then
+      [[ "$target" != "$other" && -f "$other/BOOTSTRAP.md" ]] || fail "$cli belongs to another program. Move it away, then retry. Nothing installed."
+      fail "Agentic Dev is already installed from $other.
+To update it, pull the changes there and run: agentic sync
+To switch to this installer, run: agentic uninstall --apply
+Nothing changed."
+    fi
   fi
-  root=$(cd -P -- "$root" && pwd)
+  for folder in "$root" "$root.previous"; do
+    [[ ! -e "$folder" && ! -L "$folder" ]] || [[ -f "$folder/$mark" ]] || fail "$folder exists and was not created by this installer. Move it away or set AGENTIC_DEV_DIR to an unused path. Nothing installed."
+  done
+
+  agents=()
+  if command -v codex >/dev/null || [[ -d ${CODEX_HOME:-"$HOME/.codex"} ]]; then agents+=(codex); fi
+  claude_dir=${CLAUDE_CONFIG_DIR:-"$HOME/.claude"}
+  if command -v claude >/dev/null || [[ -d "$claude_dir" ]]; then agents+=(claude-code); fi
+  if [[ ${#agents[@]} == 0 ]]; then
+    printf 'Found neither Codex nor Claude Code.\n'
+    choose_agents
+  fi
+  find_instructions
+
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  printf 'Downloading Agentic Dev...\n'
+  curl -fsSL "$repo/archive/refs/heads/main.tar.gz" -o "$work/stack.tar.gz" || fail "Download failed. Check your connection, then retry. Nothing installed."
+  mkdir "$work/all" "$work/keep"
+  tar -xzf "$work/stack.tar.gz" -C "$work/all" || fail "The download is damaged. Retry. Nothing installed."
+  # Only what an agent reads or runs. Tests and project files stay out.
+  for item in BOOTSTRAP.md COMMUNICATION.md DELEGATION.md WRITING.md GLOSSARY.md LICENSE skills.txt retired.txt install.sh skills agents adapters config scripts; do
+    cp -R "$work"/all/*/"$item" "$work/keep/" || fail "The download lacks $item. Nothing installed."
+  done
+  printf '%s\n' "$repo" > "$work/keep/$mark"
+  # Find instruction files that cannot be edited before anything changes.
+  python3 -B -c '
+import pathlib, sys
+sys.path.insert(0, sys.argv[1])
+import install_tools
+try:
+    for page in sys.argv[2:]:
+        install_tools.updated(pathlib.Path(page))
+except (OSError, ValueError) as error:
+    sys.exit(f"{error}. Nothing installed.")
+' "$work/keep/scripts" "${files[@]}"
+
+  dirs=()
+  for agent in "${agents[@]}"; do
+    case "$agent" in
+      codex) dirs+=("$HOME/.agents/skills") ;;
+      claude-code) dirs+=("$claude_dir/skills") ;;
+    esac
+  done
+  printf '\nThis sets up Agentic Dev for all your projects:\n'
+  printf '  Shared rules   %s\n' "$root"
+  printf '  Skills         %s\n' "${dirs[@]}"
+  printf '  Command        %s\n' "$cli"
+  printf '  Instructions   %s\n' "${files[@]}"
+  printf 'Your own text in the instruction files stays. One marked block is added or updated.\n'
+  stamp=$(date +%Y%m%d-%H%M%S)
+  for dir in "${dirs[@]}"; do
+    for source in "$work"/keep/skills/*; do
+      dest="$dir/${source##*/}"
+      if [[ -e "$dest" ]] && ! diff -qr "$source" "$dest" >/dev/null; then
+        printf '  Replaces %s\n' "$dest"
+      fi
+    done
+  done
+  printf 'Replaced skills are kept in agentic-dev-backup beside the skills folder.\n\n'
+  read -r -u 3 -p 'Install? [y/N] ' answer
+  case "$answer" in
+    y|Y|yes|YES) ;;
+    *) printf 'Nothing installed.\n'; return ;;
+  esac
+
+  mkdir -p "$(dirname -- "$root")"
+  fresh=$(mktemp -d "$root.XXXXXX")
+  chmod 755 "$fresh"
+  cp -R "$work/keep/." "$fresh/"
+  if [[ -d "$root" ]]; then
+    rm -rf "$root.previous"
+    mv "$root" "$root.previous"
+  fi
+  mv "$fresh" "$root"
+  for dir in "${dirs[@]}"; do
+    for source in "$root"/skills/*; do
+      dest="$dir/${source##*/}"
+      if [[ -e "$dest" ]] && ! diff -qr "$source" "$dest" >/dev/null; then
+        mkdir -p "${dir%/skills}/agentic-dev-backup/$stamp"
+        cp -RL "$dest" "${dir%/skills}/agentic-dev-backup/$stamp/"
+      fi
+    done
+  done
+  printf 'Installing the skills...\n'
+  npx -y skills@1.11.0 add "$root" -a "${agents[@]}" --skill '*' --copy -y -g </dev/null >"$work/log" 2>&1 || { cat "$work/log" >&2; fail "The skills were not installed. Run the same command again."; }
+  verify_copies
+  python3 "$root/scripts/install_tools.py" --apply "${files[@]}"
+  # Moves skills away that this version no longer has.
+  { "$cli" sync && "$cli" doctor; } >"$work/log" 2>&1 || { cat "$work/log" >&2; fail "Installed, but the check above found a problem."; }
+  printf '\nInstalled. Start a fresh session in your project and describe your task.\n'
+  printf 'Update: run the same command again. Remove: %s uninstall\n' "$cli"
+}
+
+if [[ -z "$script_dir" || ! -f "$script_dir/BOOTSTRAP.md" || ! -d "$script_dir/skills" ]]; then
+  install_download
+  exit 0
 fi
+
+root=$script_dir
 printf 'Source: %s\n' "$root"
 [[ -f "$root/BOOTSTRAP.md" ]] || fail "Missing BOOTSTRAP.md. Check that the repository has a published branch."
 [[ -s "$root/COMMUNICATION.md" ]] || fail "Missing COMMUNICATION.md. Update the checkout at $root before installing."
@@ -63,15 +199,7 @@ for folder in "$root"/skills/*; do
   [[ ! -d "$folder" || -f "$folder/SKILL.md" ]] || fail "Incomplete skill: ${folder##*/}"
 done
 
-printf '1) Codex\n2) Claude Code\n3) Both\n'
-read -r -u 3 -p 'Choose an agent [1-3]: ' choice
-case "$choice" in
-  1) agents=(codex) ;;
-  2) agents=(claude-code) ;;
-  3) agents=(codex claude-code) ;;
-  *) fail "Choose 1, 2 or 3. Nothing installed." ;;
-esac
-
+choose_agents
 printf '1) One application project\n2) All projects for this user\n'
 read -r -u 3 -p 'Choose scope [1-2]: ' scope
 args=(add "$root" -a "${agents[@]}" --skill '*' --copy -y)
@@ -110,24 +238,13 @@ setup=${setup:-1}
 tools=(python3 "$root/scripts/install_tools.py")
 case "$setup" in
   1|2)
-    python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || fail "Install Python 3.10+ or choose skills only."
-    printf 'User CLI: %s/.local/bin/agentic -> %s/scripts/agentic\n' "$HOME" "$root"
+    python_ok || fail "Install Python 3.10+ or choose skills only."
+    printf 'User CLI: %s -> %s/scripts/agentic\n' "$cli" "$root"
     if [[ "$setup" == 2 ]]; then
       printf 'Add or update the Agentic Dev block for ALL projects in:\n'
-      for agent in "${agents[@]}"; do
-        case "$agent" in
-          codex) config=${CODEX_HOME:-"$HOME/.codex"}
-                 file="$config/AGENTS.md"
-                 override="$config/AGENTS.override.md"
-                 if [[ -f "$override" ]] && python3 -c 'import pathlib, sys; sys.exit(not pathlib.Path(sys.argv[1]).read_text().strip())' "$override"; then
-                   file=$override
-                 fi ;;
-          claude-code) file="${CLAUDE_CONFIG_DIR:-"$HOME/.claude"}/CLAUDE.md" ;;
-        esac
-        [[ "$file" == /* ]] || fail "Set an absolute agent config directory."
-        printf '  %s\n' "$file"
-        tools+=("$file")
-      done
+      find_instructions
+      printf '  %s\n' "${files[@]}"
+      tools+=("${files[@]}")
     fi
     "${tools[@]}" ;;
   3) ;;
@@ -140,19 +257,15 @@ case "$answer" in
   *) printf 'Cancelled.\n'; exit 0 ;;
 esac
 npx -y skills@1.11.0 "${args[@]}" </dev/null
-for dir in "${dirs[@]}"; do
-  for source in "$root"/skills/*; do
-    [[ -f "$source/SKILL.md" ]] || continue
-    diff -qr "$source" "$dir/${source##*/}" || fail "Check the installation in $dir."
-  done
-done
+verify_copies
 printf 'Skill files verified.\n'
 if [[ "$setup" != 3 ]]; then
   "${tools[@]}" --apply
-  cli="$HOME/.local/bin/agentic"
   "$cli" doctor
   if [[ $(command -v agentic || true) != "$cli" ]]; then
     printf 'Use %s directly or prepend ~/.local/bin to your agent PATH.\n' "$cli"
   fi
 fi
 printf 'Start a fresh session. Shared workflow: %s/BOOTSTRAP.md\n' "$root"
+exit 0
+}

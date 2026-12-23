@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- One command [installs the entire stack](README.md#entire-stack) without a checkout: the skills, the shared rules and the CLI. It asks once, and running it again updates everything. The README says what an install of only the skills leaves out.
 - When you coordinate [several agents](COMMUNICATION.md#several-agents), every question names its agent, reports stay apart from what the coordinator checked and a bare status message gets one line. The [delegation policy](DELEGATION.md#who-does-the-work) says when an existing agent, a new worker or the coordinator does the work.
 - [Behavior trials](tests/trials/README.md) can hold a conversation of several turns and can no longer send messages to your other sessions.
 - [Behavior trials](tests/trials/README.md#compare-the-stack-with-no-stack) can compare the stack with no stack through `--baseline none`. Paired runs also report turns, time, output tokens and cost. Every Claude Code run names the plugins its sessions loaded.

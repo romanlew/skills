@@ -1,18 +1,44 @@
 # Install Agentic Dev
 
-[Quick start](../README.md#install) · [Advanced setup](#advanced-setup) · [T3 Code](#use-in-t3-code) · [Update](#update-an-existing-installation) · [Uninstall](#uninstall)
+[Entire stack](#entire-stack) · [Only the skills](#only-the-skills) · [Choose each part](#choose-each-part-yourself) · [T3 Code](#use-in-t3-code) · [Update](#update-an-existing-installation) · [Uninstall](#uninstall)
 
-The [quick start](../README.md#install) installs skills directly from GitHub with the [skills.sh CLI](https://skills.sh/docs/cli). You can use them by name without a separate checkout. To try only `discover` in a Claude Code project, run this command in the project directory.
+| Way | Skills | Shared rules and `agentic` CLI | Reach |
+|---|---|---|---|
+| [Entire stack](#entire-stack) (recommended) | All | Yes | All your projects |
+| [Only the skills](#only-the-skills) | The ones you pick | No | One project, or all with `--global` |
+| [Choose each part](#choose-each-part-yourself) | All | Your choice | Your choice |
+
+Use one way per agent and scope to avoid duplicate skills.
+
+## Entire stack
+
+You'll need Bash on Linux, macOS or Windows Subsystem for Linux (WSL), `curl`, `tar`, Node.js 22.20.0 or newer with `npx` and Python 3.10 or newer. The `agentic` CLI reads your projects through Git.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/romanlew/skills/main/install.sh | bash
+```
+
+To read the script first, [open it on GitHub](https://github.com/romanlew/skills/blob/main/install.sh).
+
+The installer looks for Codex and Claude Code, lists every place it will change and asks once. After you type `y` it does the following.
+
+1. Puts the shared rules and the CLI into `~/.local/share/agentic-dev`. Keep that folder, because your agents read the rules there.
+2. Installs all skills for each agent through `npx skills`. A skill it replaces moves to `agentic-dev-backup` beside the skills folder.
+3. Links `~/.local/bin/agentic` and adds a marked block to the [global instructions](#where-files-go) of each agent. Your own text there stays.
+
+Set `AGENTIC_DEV_DIR` to an absolute path to keep the shared rules elsewhere, and set it again when you update. If the stack is already installed from a Git checkout, the installer stops and says how to update that one.
+
+## Only the skills
+
+The [skills.sh CLI](https://skills.sh/docs/cli) installs skills directly from GitHub. You can use them by name. The [reply](../COMMUNICATION.md), [writing](../WRITING.md) and [workflow](../BOOTSTRAP.md) rules are not included. To try only `discover` in a Claude Code project, run this command in the project directory.
 
 ```sh
 npx skills add romanlew/skills --agent claude-code --skill discover
 ```
 
-## Advanced setup
+## Choose each part yourself
 
-Use the [Agentic Dev installer](../install.sh) to install the full set with the optional `agentic` CLI and shared workflow instructions. Choose one installation method per agent and scope to avoid duplicate skills.
-
-Use Bash on Linux, macOS or Windows Subsystem for Linux (WSL). You'll need Git, Node.js 22.20.0 or newer with `npx` and access to npm. The `agentic` CLI also needs Python 3.10 or newer.
+Run the [installer](../install.sh) from a checkout to pick the agent, the scope and the parts, or to use your own edits of the stack. You'll need Git as well. Python is needed for the `agentic` CLI only.
 
 In an interactive terminal, run these commands where you want to keep the `skills` folder. If you already have the checkout, run only the second command from its parent directory.
 
@@ -21,9 +47,9 @@ git clone https://github.com/romanlew/skills.git
 bash skills/install.sh
 ```
 
-## Choose your agent and project
+### Choose your agent and project
 
-The installer asks you to make the following choices.
+From a checkout, the installer asks you to make the following choices.
 
 1. Choose Codex, Claude Code or both. In T3 Code, pick the provider you use in your threads.
 2. Choose one application project or all projects for your user account. For one project, enter an existing directory outside the skills checkout. Enter the path without quotes. Relative paths start from your current directory.
@@ -40,7 +66,7 @@ The installer asks you to make the following choices.
 
 ## Where files go
 
-The installer checks each copy against the source. Pick one scope per agent to avoid duplicate copies.
+The installer checks each copy against the source.
 
 | Agent | One project | All projects |
 |---|---|---|
@@ -49,9 +75,9 @@ The installer checks each copy against the source. Pick one scope per agent to a
 
 Project installs also write `skills-lock.json`. Review local paths in that file before committing it. The installer leaves project instructions alone.
 
-Setups 1 and 2 link `~/.local/bin/agentic` to the checkout and run `agentic doctor`. Keep the checkout in place. A different CLI at that path stops setup. The installer leaves shell startup files alone.
+From a checkout, setups 1 and 2 link `~/.local/bin/agentic` to it and run `agentic doctor`. Keep the checkout in place. A different CLI at that path stops setup. The installer leaves shell startup files alone.
 
-Setup 2 manages a block between `<!-- agentic-dev:start -->` and `<!-- agentic-dev:end -->` in the selected agents' global instructions. Running it again updates only that block.
+The entire stack and setup 2 manage a block between `<!-- agentic-dev:start -->` and `<!-- agentic-dev:end -->` in the selected agents' global instructions. Running it again updates only that block.
 
 - Codex uses `~/.codex/AGENTS.md` or an existing `AGENTS.override.md` with non-whitespace text.
 - Claude Code uses `~/.claude/CLAUDE.md`.
@@ -67,7 +93,7 @@ Check that the path matches the directory you chose, especially if you have othe
 
 ## Use in T3 Code
 
-Open a fresh thread in your application project. Select the provider you installed for. With setup 2, describe your task directly.
+Open a fresh thread in your application project. Select the provider you installed for. With the entire stack or setup 2, describe your task directly.
 
 To try the shared workflow without changing global instructions, paste the following prompt. Replace the path with the checkout your agent can read. This also works without installing the skills.
 
@@ -84,9 +110,11 @@ A single agent can use the skills without a memory service. For optional workers
 
 ## Update an existing installation
 
-For a project installed with the skills.sh CLI, run `npx skills update --project --source romanlew/skills` in the project directory.
+**Entire stack.** Run the [same command](#entire-stack) again. It shows which skills change before it asks. The version before stays in `~/.local/share/agentic-dev.previous` until the next update. That folder also holds your edits, if you changed the shared rules.
 
-For the Agentic Dev installer, run these commands from the directory that holds the checkout. Skip the first command if you want to install your own local edits.
+**Only the skills.** Run `npx skills update --project --source romanlew/skills` in the project directory.
+
+**From a checkout.** Run these commands from the directory that holds the checkout. Skip the first command if you want to install your own local edits.
 
 ```sh
 git -C skills pull --ff-only
@@ -97,9 +125,9 @@ Repeat the same agent, scope and setup choices. For existing user-level installa
 
 ## Uninstall
 
-For the skills.sh quick start, run `npx skills remove` in your project and select the skills to remove. For a global install, use `npx skills remove --global`.
+If you installed only the skills, run `npx skills remove` in your project and select the skills to remove. For a global install, use `npx skills remove --global`.
 
-For the Agentic Dev installer, follow the steps below.
+For the entire stack or an installation from a checkout, follow the steps below.
 
 If you installed the pre-push hook, run `agentic secrets --guard remove` in each affected clone first.
 
@@ -110,7 +138,7 @@ agentic uninstall
 agentic uninstall --apply
 ```
 
-The command covers all user-level installations. It moves the skills to `agentic-dev-backup` and removes the managed instructions, guard hooks and CLI link. It leaves project copies, other skills and the checkout in place.
+The command covers all user-level installations. It moves the skills to `agentic-dev-backup` and removes the managed instructions, guard hooks and CLI link. It leaves project copies, other skills and the checkout in place. After the entire stack, you can then delete `~/.local/share/agentic-dev` and `~/.local/share/agentic-dev.previous`.
 
 For a project install, review the changes in the [project skills folder](#where-files-go) and `skills-lock.json`. Remove only the entries you added for Agentic Dev. Restore any files you replaced from your own backup or version control.
 

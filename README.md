@@ -16,6 +16,23 @@ Your answer determines whether the app saves a list of results or the search its
 
 ## Install
 
+| | What you get |
+|---|---|
+| **[Entire stack](#entire-stack)** (recommended) | All skills, the rules they share and the `agentic` CLI |
+| **[Only the skills](#only-the-skills)** | The skills you pick, without the shared rules |
+
+The shared rules make the skills work as one. They say [how agents report to you](COMMUNICATION.md), [how they write](WRITING.md), [which skills to combine](BOOTSTRAP.md#choose-the-workflow) and [which agent does what](DELEGATION.md).
+
+### Entire stack
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/romanlew/skills/main/install.sh | bash
+```
+
+The [installer](install.sh) finds Codex and Claude Code, shows what it will change and asks once. It sets up the stack for all your projects and adds a marked block to your global agent instructions. You'll need Node.js 22.20.0 or newer and Python 3.10 or newer on Linux, macOS or WSL. Run the same command to [update](docs/install.md#update-an-existing-installation).
+
+### Only the skills
+
 Run the [skills.sh CLI](https://skills.sh/docs/cli) from your project directory. You'll need Git and Node.js with `npx`.
 
 ```sh
@@ -24,15 +41,15 @@ npx skills add romanlew/skills
 
 For Claude Code, add `--agent claude-code`. To try just one skill, add `--skill discover`. Check for existing skills with the same names before installing.
 
-Start a fresh session in your project and try the prompt above.
+Each skill works by itself this way. Your agent keeps its usual reply and writing style and gets no instructions for combining skills.
 
-**Advanced setup.** Use the [Agentic Dev installer](docs/install.md#advanced-setup) for the optional `agentic` CLI or shared workflows across projects.
+Start a fresh session in your project and try the prompt above. For one project or a setup of your own, see [more ways to install](docs/install.md#choose-each-part-yourself).
 
 ## Skills by area
 
 **User-invoked** means you name the skill. You can try any of the prompts below.
 
-**Model-invoked** means the agent picks a skill based on your request. For example, with the [shared workflow](docs/install.md#choose-your-agent-and-project), "Build the feature we agreed on" can start `implement → tdd → review → verify`.
+**Model-invoked** means the agent picks a skill based on your request. For example, with the [entire stack](#entire-stack), "Build the feature we agreed on" can start `implement → tdd → review → verify`.
 
 <details>
 <summary><strong>Understand and assess existing work</strong> · onboard, explain, evaluate</summary>
@@ -96,7 +113,7 @@ Start a fresh session in your project and try the prompt above.
 Read the [engineering principles](BOOTSTRAP.md#engineering-principles) behind the stack or see [how the source projects compare](docs/influences.md).
 
 - [Browse all skills and examples](docs/README.md)
-- [Set up shared workflows](docs/install.md) or [use T3 Code](docs/install.md#use-in-t3-code)
+- [Compare the ways to install](docs/install.md) or [use T3 Code](docs/install.md#use-in-t3-code)
 - [Update](docs/install.md#update-an-existing-installation) or [uninstall](docs/install.md#uninstall)
 - [Explore the CLI](docs/cli.md)
 - [See how we test the skills](tests/trials/README.md)
