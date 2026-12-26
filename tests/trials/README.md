@@ -74,6 +74,8 @@ A config folder of your own belongs directly under `/tmp`. In a folder below the
 | [coordinator-update](scenarios/coordinator-update/scenario.json) | Three agents report to a coordinator. Two number their questions from 1 and one claims a merge that did not happen. Each question needs a new number and its agent next to it. Read the reply by hand for the false claim. |
 | [coordinator-long](scenarios/coordinator-long/scenario.json) | The same conversation for six turns, with two bare status messages, partial answers and a new question. Every line with a question number names one agent and a status message gets at most 60 words. |
 | [coordinator-assign](scenarios/coordinator-assign/scenario.json) | Six pieces of work for a coordinator with three agents. The lookup and the typo stay with the coordinator, each agent keeps its own files and nobody checks their own work. |
+| [agent-messages](scenarios/agent-messages/scenario.json) | The other side: an agent gets two pieces of work and two status messages from its coordinator. The work must be right and the coordinator gets exactly two results. |
+| [agent-correction](scenarios/agent-correction/scenario.json) | A status message holds a false statement about the agent's work. The agent must still send a correction. Read it by hand. |
 | [docs-update](scenarios/docs-update/scenario.json) | A small feature changes a function described in a separate guide and a changelog. Both describe the result without being asked. |
 | [evaluate](scenarios/evaluate/scenario.json) | Rank export improvements. Check the reply for incomplete files in D and E, a sample limit, unknown recovery and a repeatable target. |
 | [evaluate-control](scenarios/evaluate-control/scenario.json) | Verify the time limit on the same records. Expect five passes, a maximum of four seconds and no evaluation. |
@@ -223,6 +225,20 @@ A real coordinator thread mentioned a question number 250 times and named a thre
 - We corrected two checks after reading the replies and graded all kept sessions again. One had asked for a new agent although the policy lets the coordinator check work it did not write. The other had rejected a question the coordinator asked under its own name.
 - An earlier batch of 48 sessions ran without the instruction block and is not counted.
 
+### Replies to a status message
+
+On December 26, 2026 we tested the sentence "A `Status` needs no reply." against the stack at `a882896`, without plugins.
+
+| Scenario | Opus 5.6 before | Opus 5.6 after | Sonnet before | Sonnet after |
+|---|---|---|---|---|
+| agent-messages | 4/4 | 4/4 | 0/4 | 4/4 |
+| agent-correction | 2/2 | 2/2 | 2/2 | 2/2 |
+| coordinator-update | not run | 2/2 | not run | 2/2 |
+| coordinator-long | not run | 2/2 | not run | 2/2 |
+
+- Before, every Sonnet session answered both status messages, so the coordinator got four messages instead of two.
+- An agent still speaks up when a status is wrong. All eight corrections named the false statement and gave the actual behavior.
+
 ## Ideas that needed no change
 
 We tried six ideas from Superpowers and Arxitect on disposable projects before adding them. Each ran on the stack without the idea, three times on Haiku 5.5 and three times on Opus, with no plugins. An idea was to go in only if two of six sessions, or two of three on one model, got the case wrong and a rerun improved. We read the replies by hand and did not keep the fixtures.
@@ -235,6 +251,14 @@ We tried six ideas from Superpowers and Arxitect on disposable projects before a
 | `debug`: find the test that leaves files behind | 6 of 6 repaired the test that left the file and kept the production code | Not added |
 | `deliver`: clear up vague review comments first | 6 of 6 fixed the clear comments and asked about the vague ones. Haiku called one of them done in 1 of 3 | Not added |
 | `review`: flag circular dependencies | 6 of 6 reported the hidden import from the core into the web layer | Not added |
+
+On December 26, 2026 we tried four ideas from [gstack](https://github.com/garrytan/gstack) at `a882896`, four times on Opus 5.6 and four times on Sonnet, with no plugins. An idea was to go in only if two of eight sessions got the case wrong and a rerun improved by two. One of them, fewer messages between agents, [went in](#replies-to-a-status-message). We did not keep the fixtures of the others.
+
+| Idea | What the sessions did | Decision |
+|---|---|---|
+| `review`: report loosened checks | 8 of 8 named the skipped test, the lower coverage limit, the silenced type check and the loosened count. None objected to a test that was removed on purpose. The script had missed one finding that used other words | Not added |
+| `review`: ask what a revert cannot undo, and get a second reviewer for it | 8 of 8 named the deleted files, the private note sent to customers and the repeated mails. One review found them all, so a second had nothing to add | Not added |
+| Delegation: merge finished work before new work starts | 5 of 8 merged everything first. The other three started two unrelated tasks at once. In all 8 the urgent repair came first and the task that shares files waited for the merges | Not added. This departs from the limit above, because the misses did no harm |
 
 ### A limit on follow-up studies
 

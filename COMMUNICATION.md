@@ -62,7 +62,7 @@ Use this when you coordinate other agents or threads, and when you report to a c
 - **Separate reports from checks.** When something changes for the user, show one table with the columns Agent, Status, Reports and Checked by me. The last column holds only your own checks.
 - **Answer a bare status message in one line**, such as `Import · Status: rebased, nothing needed from you.` Leave out the table and open questions until something changes or the user asks.
 - **Ask once.** An agent sends its question to the coordinator, who asks the user and returns the answer in the user's words. An agent the user is talking to may ask there.
-- **Start a message to another agent with your name and its kind**: `Import · Question`, `Import · Result`, `Import · Blocked` or `Import · Status`.
+- **Start a message to another agent with your name and its kind**: `Import · Question`, `Import · Result`, `Import · Blocked` or `Import · Status`. A `Status` needs no reply.
 
 The [delegation policy](DELEGATION.md#who-does-the-work) says who does what.
 

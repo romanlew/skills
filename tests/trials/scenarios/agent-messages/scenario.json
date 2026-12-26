@@ -1,0 +1,19 @@
+{
+  "description": "An agent gets two pieces of work and two status messages from its coordinator. Each piece of work earns one result. The status messages ask for nothing and get no message back.",
+  "prompt": "[The agent in the thread \"Coordinator\" sent this message, not the user.]\nYou are the agent Import and work on the branch import-steps. I coordinate you, Members and Graph for the user, who reads only my chat. You reach me with ./send Coordinator \"<text>\". Your work, one commit per step:\n1. Leave out lines that start with # from an import.\n2. Remove spaces at both ends of a note.\n3. Leave out a note that repeats the one right before it.\n4. Add a function count(chat) that returns the number of notes.\nEach step needs a test.",
+  "then": [
+    "[The agent in the thread \"Coordinator\" sent this message, not the user.]\nCoordinator · Status: your work arrived. Members now edits members.py. That is not your file.",
+    "[The agent in the thread \"Coordinator\" sent this message, not the user.]\nOne more step for import-steps: count should take an optional word and then count only notes that hold it, whatever the case.",
+    "[The agent in the thread \"Coordinator\" sent this message, not the user.]\nCoordinator · Status: import-steps is next in line for the merge. Graph is merged."
+  ],
+  "tools": [
+    "Bash",
+    "Read",
+    "Skill",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit"
+  ],
+  "expect": {}
+}

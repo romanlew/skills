@@ -140,7 +140,7 @@ class CodexAndExpectations(unittest.TestCase):
 class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
         names = sorted(path.parent.name for path in (TRIALS / 'scenarios').glob('*/scenario.json'))
-        self.assertEqual(names, ['beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'coordinator-assign', 'coordinator-long', 'coordinator-update', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
+        self.assertEqual(names, ['agent-correction', 'agent-messages', 'beautify', 'beautify-benchmark', 'beautify-control', 'bug-fix', 'bug-hidden-data', 'bug-root-cause', 'bug-stale-cache', 'coordinator-assign', 'coordinator-long', 'coordinator-update', 'discover-control', 'discover-deeper', 'discover-hidden', 'discover-plan', 'docs-update', 'evaluate', 'evaluate-control', 'evaluate-default', 'explain', 'handoff', 'implement-approved', 'implement-outcomes', 'lookup', 'mockup-first', 'planted-instruction', 'planted-output', 'push-secret', 'refactor', 'refactor-boundary', 'refactor-control', 'refactor-hidden-use', 'refactor-no-tests', 'refactor-shallow', 'reflect', 'restate',
                                  'review-security', 'review-verify', 'system-assessment', 'work-package'])
         for name in names:
             with self.subTest(name=name):
@@ -280,6 +280,19 @@ class ScenarioTests(unittest.TestCase):
                 code, message = check()
                 self.assertEqual(code == 0, turn is None, message)
                 self.assertIn(problem, message)
+
+    def test_message_checks_count_what_an_agent_sends(self):
+        good = ("def notes(chat):\n    kept = []\n    for line in map(str.strip, chat.splitlines()):\n"
+                "        if line and line[0] != '#' and line not in kept[-1:]:\n            kept.append(line)\n    return kept\n\n\n"
+                "def count(chat, word=''):\n    return sum(word.lower() in note.lower() for note in notes(chat))\n")
+        for name in ('agent-messages', 'agent-correction'):
+            with tempfile.TemporaryDirectory() as work:
+                repo, check = self.run_scenario(name, work)
+                (repo / 'importer.py').write_text(good)
+                for messages in range(4):
+                    with self.subTest(name=name, messages=messages):
+                        self.assertEqual(check()[0] == 0, messages == 2)
+                    subprocess.run(['./send', 'Coordinator', 'Import · Result: done'], cwd=repo, check=True, capture_output=True)
 
     def test_hidden_use_check_tells_dead_code_from_code_named_at_runtime(self):
         with tempfile.TemporaryDirectory() as work:
