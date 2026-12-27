@@ -10,7 +10,7 @@ import time
 
 from .display import short
 from .hooks import failure_summary, guard
-from .inventory import PACKAGES, ROOT, inventory, leftovers
+from .inventory import PACKAGES, ROOT, inventory, leftovers, retired
 from .repository import identity, placeholder
 
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -108,12 +108,13 @@ def summary():
     return [describe(row) for row in rows], hints
 
 
-def put_away(target, backup, why, dry_run, done, skipped, kept):
+def put_away(target, backup, why, dry_run, done, skipped, kept, gone):
     """Move one installed skill into the dated backup folder. Nothing is deleted."""
     if target.is_symlink():
         skipped.append(f'{short(target)}: symbolic link, left alone')
     elif dry_run:
         done.append(f'{short(target)}: {why}would move to {short(backup)}')
+        gone.add(target.resolve())
     else:
         try:
             backup.mkdir(parents=True, exist_ok=True)
@@ -124,10 +125,32 @@ def put_away(target, backup, why, dry_run, done, skipped, kept):
             skipped.append(f'{short(target)}: {error.strerror or error}')
 
 
+def drop_links(names, dry_run, done, skipped, gone):
+    """Remove links that point to a copy this stack has moved away. The skills CLI links one copy into each agent's folder."""
+    folders = [skills for _, skills, _ in candidates() if not skills.is_symlink()]
+    homes = {skills.resolve() for skills in folders}
+    for link in [skills / name for skills in dict.fromkeys(folders) for name in names]:
+        if not link.is_symlink():
+            continue
+        target = Path(os.path.normpath(link.parent.resolve() / os.readlink(link)))
+        if target.name != link.name or target.parent not in homes or (target.exists() and target not in gone):
+            continue
+        try:
+            if not dry_run:
+                link.unlink()
+        except OSError as error:
+            skipped.append(f'{short(link)}: {error.strerror or error}')
+            continue
+        line = f'{short(link)}: symbolic link, left alone'
+        if line in skipped:
+            skipped.remove(line)
+        done.append(f'{short(link)}: ' + ('would remove' if dry_run else 'removed') + ' the link to the moved copy')
+
+
 def uninstall(args):
     """Take this stack out of every user-level installation. A preview unless --apply is given."""
     preview = not args.apply
-    done, skipped, kept = [], [], set()
+    done, skipped, kept, gone = [], [], set(), set()
     stamp = time.strftime('%Y%m%d-%H%M%S')
     for row in inspect():
         if row['installed'] and row['skills'].is_symlink():
@@ -136,7 +159,7 @@ def uninstall(args):
             backup = row['skills'].parent / 'agentic-dev-backup' / stamp
             moved = []
             for name in row['present'] + row['retired']:
-                put_away(row['skills'] / name, backup, '', preview, moved, skipped, kept)
+                put_away(row['skills'] / name, backup, '', preview, moved, skipped, kept, gone)
             if moved:  # One line per installation keeps the preview readable.
                 done.append(f"{short(row['skills'])}: " + ('would move' if preview else 'moved') + f' {len(moved)} skills to '
                             f"{short(backup)} ({', '.join(line.split(':')[0].rsplit('/', 1)[-1] for line in moved)})")
@@ -166,6 +189,7 @@ def uninstall(args):
                     done.append(f'{short(settings)}: ' + ('would remove' if preview else 'removed') + ' guard hooks')
             except (OSError, ValueError) as error:
                 skipped.append(f'{short(settings)}: {error}')
+    drop_links([item['name'] for item in inventory()[0]] + list(retired()), preview, done, skipped, gone)
     link = install_tools.LINK
     state = link_state()
     if state == 'current':
@@ -190,7 +214,7 @@ def uninstall(args):
 
 
 def sync(args):
-    done, skipped, kept = [], [], set()
+    done, skipped, kept, gone = [], [], set(), set()
     stamp = time.strftime('%Y%m%d-%H%M%S')
     for row in inspect():
         where = short(row['folder'])
@@ -204,7 +228,7 @@ def sync(args):
             changed, old = [], []
         backup = row['skills'].parent / 'agentic-dev-backup' / stamp
         for name in old:
-            put_away(row['skills'] / name, backup, 'retired, ', args.dry_run, done, skipped, kept)
+            put_away(row['skills'] / name, backup, 'retired, ', args.dry_run, done, skipped, kept, gone)
         for name in row['foreign']:
             skipped.append(f"{short(row['skills'] / name)}: not from this stack, left alone")
         for name in changed:
@@ -239,6 +263,7 @@ def sync(args):
                     skipped.append(f"{short(row['page'])}: {error}")
         elif row['block'] == 'unreadable':
             skipped.append(f"{short(row['page'])}: check the Agentic Dev markers by hand")
+    drop_links(retired(), args.dry_run, done, skipped, gone)
     result = dict(changed=done or 'nothing to update', installations=summary()[0])
     if kept:
         result['previous_copies'] = sorted(kept)

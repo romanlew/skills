@@ -264,6 +264,49 @@ class InstallationTests(unittest.TestCase):
             self.assertTrue((self.home / '.claude_other/skills/old-skill/SKILL.md').is_file())
             self.assertEqual(installs.summary()[1], [])
 
+    def linked(self):
+        """The layout of the skills CLI: one real copy in .agents, a link to it for Claude Code. Returns the links."""
+        self.install('.codex', skills=self.home / '.agents/skills')
+        target = self.install('.claude')
+        shutil.rmtree(target / 'skills')
+        (target / 'skills').mkdir()
+        old = self.home / '.agents/skills/old-skill'
+        old.mkdir()
+        (old / 'SKILL.md').write_text('---\nname: old-skill\ndescription: Shipped once.\n---\nretired\n')
+        for name in (*NAMES, 'old-skill'):
+            (target / 'skills' / name).symlink_to(f'../../.agents/skills/{name}')
+        # A dead link that points anywhere else belongs to someone else.
+        (target / 'skills/older-skill').symlink_to('/nowhere/older-skill')
+        return target / 'skills'
+
+    def test_a_link_to_a_retired_copy_goes_with_it(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        from agentic_dev import installs, inventory
+        links = self.linked()
+        names = {'old-skill': {'2428f8d90dc6'}, 'older-skill': {'2428f8d90dc6'}}
+        with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(inventory, 'retired', lambda: names), \
+                mock.patch.object(installs, 'retired', lambda: names):
+            dry = installs.sync(mock.Mock(dry_run=True))
+            self.assertIn('~/.claude/skills/old-skill: would remove the link to the moved copy', dry['changed'])
+            self.assertTrue((links / 'old-skill').exists())
+            done = installs.sync(mock.Mock(dry_run=False))
+            self.assertIn('~/.claude/skills/old-skill: removed the link to the moved copy', done['changed'])
+            self.assertNotIn('old-skill', ' '.join(done.get('skipped', [])))
+            self.assertFalse((links / 'old-skill').is_symlink())
+            self.assertTrue((links / 'older-skill').is_symlink())
+            self.assertTrue((links / 'explain/SKILL.md').is_file())
+            # An earlier version moved the copy and left the link behind.
+            (links / 'old-skill').symlink_to('../../.agents/skills/old-skill')
+            self.assertEqual(installs.sync(mock.Mock(dry_run=False))['changed'],
+                             ['~/.claude/skills/old-skill: removed the link to the moved copy'])
+            self.assertEqual(installs.sync(mock.Mock(dry_run=False))['changed'], 'nothing to update')
+
+    def test_uninstall_takes_the_links_to_its_copies_along(self):
+        links = self.linked()
+        self.run_cli('uninstall', '--apply')
+        self.assertEqual([path.name for path in links.iterdir() if path.name in NAMES], [])
+        self.assertTrue((links / 'older-skill').is_symlink())
+
     def test_retired_names_are_validated(self):
         sys.path.insert(0, str(ROOT / 'scripts'))
         from agentic_dev import inventory
