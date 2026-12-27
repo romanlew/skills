@@ -10,7 +10,7 @@ import time
 
 from .display import short
 from .hooks import failure_summary, guard
-from .inventory import PACKAGES, ROOT, inventory, retired
+from .inventory import PACKAGES, ROOT, inventory, leftovers
 from .repository import identity, placeholder
 
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -65,11 +65,12 @@ def inspect():
         # Another product may ship skills with the same names. Half the stack counts as this stack only with
         # its instruction block or at least one byte-identical skill beside it.
         installed = len(present) * 2 >= len(names) and (block != 'absent' or len(outdated) < len(present))
-        # A retired name counts only inside an installation of this stack, since other products reuse names.
-        old = [name for name in retired() if (skills / name / 'SKILL.md').is_file()] if installed else []
+        # A retired name counts only inside an installation of this stack and with a description it shipped,
+        # since other products and the user's own skills reuse names.
+        old, foreign = leftovers(skills) if installed else ([], [])
         rows.append(dict(folder=folder, skills=skills, page=page, installed=installed, block=block, present=present,
                          outdated=outdated, missing=[name for name in names if name not in present] if installed else [],
-                         retired=old,
+                         retired=old, foreign=foreign,
                          stale=(installed and bool(outdated or old or len(present) < len(names))) or block == 'outdated'))
     return rows
 
@@ -159,7 +160,7 @@ def uninstall(args):
             ask = argparse.Namespace(project=False, argv=[], settings=settings)
             try:
                 state = guard(argparse.Namespace(action='status', **vars(ask)))
-                if 'installed' in (state['guard'], state['route_check']):
+                if 'installed' in (state['guard'], state['reflect_hint']):
                     if not preview:
                         guard(argparse.Namespace(action='remove', **vars(ask)))
                     done.append(f'{short(settings)}: ' + ('would remove' if preview else 'removed') + ' guard hooks')
@@ -204,6 +205,8 @@ def sync(args):
         backup = row['skills'].parent / 'agentic-dev-backup' / stamp
         for name in old:
             put_away(row['skills'] / name, backup, 'retired, ', args.dry_run, done, skipped, kept)
+        for name in row['foreign']:
+            skipped.append(f"{short(row['skills'] / name)}: not from this stack, left alone")
         for name in changed:
             target = row['skills'] / name
             if target.is_symlink():
@@ -246,8 +249,8 @@ def sync(args):
     return result
 
 
-ALWAYS = ('BOOTSTRAP.md', 'COMMUNICATION.md')
-LIMIT = 12000
+ALWAYS = ('RULES.md',)
+LIMIT = 5000
 
 
 def doctor(args):
@@ -256,7 +259,7 @@ def doctor(args):
     roles = re.findall(r'^  ([\w-]+): +\{[^\n]*access:', policy, re.M)
     if not roles:
         errors.append('Cannot identify role briefs')
-    for path in ['BOOTSTRAP.md', 'COMMUNICATION.md', 'WRITING.md', 'DELEGATION.md', 'scripts/resolve.py',
+    for path in ['RULES.md', 'WRITING.md', 'DELEGATION.md', 'scripts/resolve.py',
                  *(f'agents/{role}.md' for role in roles)]:
         if not (ROOT / path).is_file() or not (ROOT / path).stat().st_size:
             errors.append(f'Missing or empty {path}')

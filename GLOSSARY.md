@@ -9,12 +9,8 @@ _Avoid_: agent runtime, agent host
 **Provider**
 The model family a session or worker runs on, as named in `config/models.yaml`, such as `claude` or `codex`. A harness can offer several.
 
-**Route**
-The ordered skills a session names for one request, such as `implement → verify → deliver`.
-_Avoid_: skill chain
-
-**Stage**
-One skill in a route. A stage is loaded before its first action or reported as skipped.
+**Working rules**
+The one page every session reads, [RULES.md](RULES.md). The installer puts its text into the global agent instructions.
 
 **Worker**
 An agent session that the lead starts for a bounded subtask under the [delegation policy](DELEGATION.md).

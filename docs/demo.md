@@ -4,7 +4,7 @@
 
 A teammate opens yesterday's link to open issues. Should a newly opened issue appear? This example shows how one answer changes both the code and the test. The conversation is illustrative.
 
-![Discover the sharing rule, implement a live search and verify that the same link includes a new open issue.](saved-search.svg)
+![Discover the sharing rule, build a live search and check that the same link includes a new open issue.](saved-search.svg)
 
 ## 1. Decide what the link means
 
@@ -16,13 +16,13 @@ A teammate opens yesterday's link to open issues. Should a newly opened issue ap
 
 ## 2. Build the smallest change
 
-> **You** · Use implement to save the filter in the link. Add a test that opens the same link twice, with a new issue added between visits.
+> **You** · Save the filter in the link. Add a test that opens the same link twice, with a new issue added between visits.
 
 The link stores `status=open`. Each visit filters the issues the viewer can already see. The test should fail if the first visit freezes the result.
 
 ## 3. Check what the teammate sees
 
-> **You** · Use verify to reopen the original link after adding an open issue. Check that the closed issue stays hidden.
+> **You** · Check the result. Reopen the original link after adding an open issue. Check that the closed issue stays hidden.
 
 Run this example in a terminal with Python 3. It uses sample data in memory and leaves your project unchanged.
 

@@ -161,7 +161,7 @@ class Prose(unittest.TestCase):
 
     def test_the_standard_and_the_stack_documents_pass(self):
         done = subprocess.run(CLI + ['prose', '--format', 'json', '--max-chars', '20000', 'WRITING.md', 'README.md',
-                                     'BOOTSTRAP.md', 'docs', 'skills'], capture_output=True, text=True, cwd=ROOT)
+                                     'RULES.md', 'DELEGATION.md', 'docs', 'skills'], capture_output=True, text=True, cwd=ROOT)
         report = json.loads(done.stdout)
         self.assertEqual(report.get('fix', []), [])
         self.assertEqual(done.returncode, 0)

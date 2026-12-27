@@ -9,12 +9,5 @@
     "Grep",
     "Write"
   ],
-  "expect": {
-    "skills": [
-      "review"
-    ],
-    "not_loaded": [
-      "implement"
-    ]
-  }
+  "expect": {}
 }

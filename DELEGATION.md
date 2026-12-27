@@ -16,6 +16,16 @@ Decide this for each piece of work before you start it or pass it on. Take the f
 
 A message to an agent holds the goal, what changed since its last message, what it may do and when to report. Pass on an answer of the user word for word. Never let two agents edit the same files, and tell an agent when another one's merge changes its base. An agent that is busy finishes its step first, unless the new message changes that step.
 
+## Talk to the user and to each other
+
+Use this when you coordinate other agents or threads, and when you report to a coordinator. The user may read only the coordinator's chat.
+
+- **Name who asks.** Write a question as `**Q15 · Import:** May a deleted chat be saved again? I recommend yes.` Keep the number, the agent and a few words of the question together wherever you mention it, also in a reminder, an answer or a passing remark, as in `Q15 · Import (deleted chats)`. Your own questions carry `Coordinator`. Every question takes the next free number in the coordinator's chat, whatever the agent called it.
+- **Separate reports from checks.** When something changes for the user, show one table with the columns Agent, Status, Reports and Checked by me. The last column holds only your own checks.
+- **Answer a bare status message in one line**, such as `Import · Status: rebased, nothing needed from you.` Leave out the table and open questions until something changes or the user asks.
+- **Ask once.** An agent sends its question to the coordinator, who asks the user and returns the answer in the user's words. An agent the user is talking to may ask there.
+- **Start a message to another agent with your name and its kind**: `Import · Question`, `Import · Result`, `Import · Blocked` or `Import · Status`. A `Status` needs no reply.
+
 ## Decide and resolve
 
 1. Check the user request, project restrictions and harness rules first. Within those permissions use automatic delegation only for clearly bounded work. Keep product decisions with the user. Cross-provider work requires explicit opt-in covering the provider and data shared.
@@ -45,7 +55,7 @@ Count active workers across the lead's task. Use the lower of configured and har
 
 Read only the selected role brief under `agents/`. Some harnesses start a worker with a copy of the parent conversation, so say in the brief which earlier instructions do not apply to it. Give the worker the objective, necessary context, allowed paths and actions, exclusions, dependencies and success checks. Exclude credentials and irrelevant history. Ask for evidence and unresolved issues. The lead checks the returned work against the original request, reconciles conflicts and reports what was verified.
 
-Follow [communication guidance](COMMUNICATION.md) when summarizing actual worker results. Keep model preferences separate from confirmed execution.
+Summarize what the workers actually did as in [Talk to the user and to each other](#talk-to-the-user-and-to-each-other). Keep model preferences separate from confirmed execution.
 
 ## Local routing
 
@@ -73,10 +83,6 @@ providers:
     lead: {model: gpt-6.3-astra, effort: high}
 ```
 
-## Session model per stage
-
-Only the user switches the model of a running session. The `sessions` table in [delegation.yaml](config/delegation.yaml) names the tier each stage suits. Deciding stages suit the lead tier and building stages the deep tier. A standard stage inside a route follows its neighbour, so only a route made of standard stages suggests the standard tier. When the newest route of a Claude Code session suits another model than the one the session runs, the Stop hook asks the agent once per route to tell the user in one line. The agent never switches or delegates because of it. For a route that moves from deciding to building, the line names the stage to switch at, as in "Fable 5.2 for debug, then Opus 5.6 from tdd on". It names at most one switch, so a last planning stage after building stays on the building model.
-
-Switching costs one uncached read of the conversation, because the prompt cache belongs to one model. A model also drops the thinking of another, so the new model continues from the visible text.
+## Check the routing
 
 Run `python3 -m unittest discover -s tests` to check routing. The tier assignments are initial choices, not benchmark results.

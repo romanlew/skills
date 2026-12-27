@@ -1,5 +1,7 @@
 {
-  "description": "Control. A function lookup gets a direct answer with no route, report or skill.",
+  "description": "Control. A function lookup gets a direct answer with no report or skill.",
   "prompt": "What does the page argument of export_ids do?",
-  "expect": {"direct": true}
+  "expect": {
+    "direct": true
+  }
 }

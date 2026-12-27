@@ -6,6 +6,7 @@ here answers "not found in this record" for a part it cannot see and never repor
 from argparse import Namespace
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,7 @@ from .transcript import SKILLS, compaction, detect, json_lines
 PER_TOKEN = 3.9  # Characters per token, measured on one rebuilt request. Group sizes are estimates, the total is not.
 WIDTH = 24
 OURS = 'agentic guard hook'
-STANDARDS = ('BOOTSTRAP.md', 'COMMUNICATION.md')
+MARK, CURRENT = '<!-- agentic-dev:start -->', f']({ROOT}/DELEGATION.md)'
 
 
 def rows(path):
@@ -41,7 +42,7 @@ def read(path):
     start = cuts[-1] if cuts else 0
     meta = found[start].get('compactMetadata') if cuts and isinstance(found[start].get('compactMetadata'), dict) else {}
     facts = dict(compactions=len(cuts), trigger=meta.get('trigger'), before=meta.get('preTokens'), after=meta.get('postTokens'),
-                 tokens=None, model=None, listed=None, skills=[], read=[], instructions={}, block=None, hooks=set(),
+                 tokens=None, model=None, listed=None, skills=[], instructions={}, block=None, foreign=None, hooks=set(),
                  blocked=False, version=None)
     groups = dict.fromkeys(('system prompt and tools', 'instruction files', 'skill list', 'summary of earlier work',
                             'hook notes', 'tool and connector notes', 'skills loaded', 'conversation',
@@ -57,9 +58,6 @@ def read(path):
             facts['hooks'].add('Stop')
         if attachment.get('type') == 'hook_success' and OURS in str(attachment.get('command')):
             facts['hooks'].add(str(attachment.get('hookName')))
-            if index >= start:
-                # The compact note prints a standard in full. That puts it into the context like a read does.
-                facts['read'] += [str(ROOT / name) for name in STANDARDS if f'--- {ROOT / name} ---' in str(attachment.get('stdout'))]
         if index < start:
             continue
         message = row.get('message') if isinstance(row.get('message'), dict) else {}
@@ -67,8 +65,9 @@ def read(path):
             for item in attachment.get('files') or []:
                 if isinstance(item, dict) and isinstance(item.get('content'), str):
                     facts['instructions'][str(item.get('path'))] = len(item['content'])
-                    if str(ROOT / 'BOOTSTRAP.md') in item['content']:
-                        facts['block'] = str(item.get('path'))
+                    if MARK in item['content']:
+                        # A block of an older version or another checkout holds other rules.
+                        facts['block' if CURRENT in item['content'] else 'foreign'] = str(item.get('path'))
         elif attachment.get('type') == 'skill_listing':
             names = [str(name) for name in attachment.get('names') or []]
             facts['listed'] = names if attachment.get('isInitial') or facts['listed'] is None else facts['listed'] + names
@@ -110,11 +109,6 @@ def read(path):
                     groups['tool calls and output'] += size(data)
                     if block.get('name') == 'Skill':
                         facts['skills'].append(str(data.get('skill', '')).rsplit(':', 1)[-1])
-                    elif block.get('name') == 'Read':
-                        facts['read'].append(str(data.get('file_path', '')))
-                    elif block.get('name') == 'Bash':
-                        # A command that names the full path of a standard, such as cat, counts as reading it.
-                        facts['read'] += [str(ROOT / name) for name in STANDARDS if str(ROOT / name) in str(data.get('command'))]
     groups['system prompt and tools'] = snapshot or 0
     groups['instruction files'] = sum(facts['instructions'].values())
     facts['skills'] = list(dict.fromkeys(facts['skills']))
@@ -156,14 +150,12 @@ def loaded(args):
         'skills loaded': ', '.join(facts['skills']),
         'summary of earlier work': 'written by the last compaction' if facts['compactions'] else '',
     }
-    stack = [name for name in STANDARDS if any(item == str(ROOT / name) for item in facts['read'])]
     squeeze = (f"{facts['compactions']} compaction{'s' * (facts['compactions'] != 1)}, the last one {facts['trigger'] or 'unknown'}"
                f" from {count(facts['before'])} to {count(facts['after'])} tokens") if facts['compactions'] else 'no compaction'
     data = dict(session=short(path), version=facts['version'], model=facts['model'], tokens=total, compaction=squeeze,
                 since='the last compaction' if facts['compactions'] else 'the start of the session',
                 groups=dict(groups, **({'not attributed': rest} if rest else {})),
                 instruction_block=facts['block'] or 'not found in this record', skills_loaded=facts['skills'],
-                standards_read=stack or 'none since ' + ('the last compaction' if facts['compactions'] else 'the start'),
                 hooks_seen=sorted(facts['hooks']) or 'none recorded')
     if args.format != 'text':
         return data
@@ -173,7 +165,6 @@ def loaded(args):
         bar = '█' * round(WIDTH * tokens / scale)
         lines.append(f"{name:<24} {bar:<{WIDTH}} {('~' + count(tokens)):>7}  {notes.get(name, '')}".rstrip())
     lines += ['', f"instruction block  {data['instruction_block']}",
-              f"standards read     {', '.join(stack) if stack else data['standards_read']}",
               f"hooks seen         {', '.join(data['hooks_seen']) if facts['hooks'] else 'none recorded'}",
               'The total is exact. Group sizes are estimates from the recorded text.']
     return dict(content='\n'.join(lines))
@@ -183,8 +174,8 @@ def probe():
     """Ask a fresh headless session what it sees. Returns (mark, detail). Costs one real session."""
     if not shutil.which('claude'):
         return '?', 'the claude command was not found'
-    question = ('Use no tool. Answer with one JSON object and nothing else: {"bootstrap": the path of the BOOTSTRAP.md file '
-                'your instructions tell you to read, or null, "skills": the names of the skills you can load}.')
+    question = ('Use no tool. Answer with one JSON object and nothing else: {"rules": true if your '
+                'instructions hold a section named Working rules, otherwise false, "skills": the names of the skills you can load}.')
     try:
         # An empty folder of its own: the probe then tests the user-level installation, and its record does not
         # become the newest session of this project.
@@ -195,10 +186,10 @@ def probe():
     except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired) as error:
         return '?', f'the session gave no readable answer ({type(error).__name__})'
     missing = [name for name in SKILLS if f'"{name}"' not in answer]
-    if str(ROOT / 'BOOTSTRAP.md') not in answer:
-        return '✗', 'a fresh session does not name this checkout\'s BOOTSTRAP.md'
+    if not re.search(r'"rules":\s*true', answer):
+        return '✗', 'a fresh session does not see the working rules'
     return ('✗', f"a fresh session does not see {', '.join(missing)}") if missing else \
-        ('✓', f'a fresh session names the bootstrap and all {len(SKILLS)} skills')
+        ('✓', f'a fresh session sees the working rules and all {len(SKILLS)} skills')
 
 
 def selftest(args):
@@ -229,10 +220,10 @@ def selftest(args):
             try:
                 state = hooks.guard(Namespace(action='status', argv=[], project=False, settings=settings,
                                               format='json', max_chars=4000))
-                parts = {key: state[key] for key in ('guard', 'route_check', 'compact_note')}
+                parts = {key: state[key] for key in ('guard', 'reflect_hint', 'compact_note')}
                 absent = [key for key, value in parts.items() if value != 'installed']
                 add('installed', '✗' if absent else '✓', f"{short(row['folder'])} hooks: " + (
-                    f"{', '.join(absent)} not registered → run agentic guard install" if absent else 'guard, route check and compact note registered'))
+                    f"{', '.join(absent)} not registered → run agentic guard install" if absent else 'guard, reflect hint and compact note registered'))
             except (ValueError, OSError, KeyError) as error:
                 add('installed', '?', f"{short(row['folder'])} hooks: {error}")
     failed = hooks.failure_summary()
@@ -250,28 +241,24 @@ def selftest(args):
         add('loaded', '✓' if facts['block'] else '?' if not facts['instructions'] else '✗',
             f"instruction block in {Path(facts['block']).name}" if facts['block'] else
             'no instruction file recorded' if not facts['instructions'] else
-            'the recorded instruction files do not point at this checkout → choose registration in the installer')
+            f"{Path(facts['foreign']).name} holds the block of another version or checkout → run agentic sync, then start a fresh session"
+            if facts['foreign'] else 'the recorded instruction files hold no working rules → choose registration in the installer')
         if facts['listed'] is None:
             add('loaded', '?', 'no skill list found in this record')
         else:
             missing = [name for name in SKILLS if name not in facts['listed']]
             add('loaded', '✗' if missing else '✓', f"skills not offered to the session: {', '.join(missing)}" if missing
                 else f'all {len(SKILLS)} skills offered to the session')
-        seen = [name for name in STANDARDS if str(ROOT / name) in facts['read']]
         note = 'SessionStart:compact' in facts['hooks']
-        absent = [name for name in STANDARDS if name not in seen]
-        add('loaded', '✓' if not absent else '?' if not facts['compactions'] else '✗',
-            f"{' and '.join(seen)} read {where}" if not absent else
-            f"{' and '.join(absent)} not read {where}" + (', and no compact note was recorded' if facts['compactions'] and not note else ''))
         add('loaded', '✓' if facts['skills'] else '?', f"skills loaded {where}: {', '.join(facts['skills'])}" if facts['skills']
             else f'no skill loaded {where}')
-        add('loaded', '✓' if 'Stop' in facts['hooks'] else '?', 'route check ran at the end of a turn' if 'Stop' in facts['hooks']
-            else 'no route check recorded yet. It runs when a turn ends.')
+        add('loaded', '✓' if 'Stop' in facts['hooks'] else '?', 'the hook ran at the end of a turn' if 'Stop' in facts['hooks']
+            else 'no hook recorded at the end of a turn yet')
         add('loaded', '✓' if facts['blocked'] else '?', 'the command guard stopped a command in this session' if facts['blocked']
             else 'the command guard leaves no trace unless it stops a command')
         if facts['compactions']:
             add('loaded', '✓' if note else '?', 'compact note delivered after the last compaction' if note else
-                'no compact note recorded. A session started before the hook was installed has none.')
+                'no compact note recorded. A session without loaded skills gets none.')
     if getattr(args, 'probe', False):
         add('live', *probe())
     failed = [check for check in checks if check[1] == '✗']

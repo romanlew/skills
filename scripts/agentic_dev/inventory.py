@@ -1,4 +1,5 @@
 """Small, dependency-free reader for the stack's single-line metadata."""
+import hashlib
 import re
 from pathlib import Path
 
@@ -14,14 +15,31 @@ def description_ok(text):
             and text.lower() not in {'null', 'true', 'false', 'yes', 'no', 'on', 'off'})
 
 
+def fingerprint(page):
+    """A short hash of a skill's description. It survives edits to the body and tells products with equal names apart."""
+    found = re.search(r'^description: (.+)$', page.read_text(errors='replace'), re.M) if page.is_file() else None
+    return hashlib.sha256(found[1].strip().encode()).hexdigest()[:12] if found else None
+
+
 def retired():
-    """Names of skills this stack removed. An installed copy of one is moved away on sync."""
+    """Skills this stack removed, as {name: fingerprints it shipped with}."""
     page = ROOT / 'retired.txt'
     lines = page.read_text().splitlines() if page.is_file() else []
-    names = [line.strip() for line in lines if line.strip() and not line.startswith('#')]
-    if len(set(names)) != len(names) or not all(map(NAME.fullmatch, names)):
+    rows = [line.split() for line in lines if line.strip() and not line.startswith('#')]
+    names = [row[0] for row in rows]
+    if len(set(names)) != len(names) or not all(map(NAME.fullmatch, names)) or not all(row[1:] for row in rows):
         raise ValueError('Invalid or duplicate skill in retired.txt')
-    return names
+    return {row[0]: set(row[1:]) for row in rows}
+
+
+def leftovers(folder):
+    """(ours, others): retired names in a skills folder, split by whether this stack shipped the copy."""
+    ours, others = [], []
+    for name, known in retired().items():
+        page = Path(folder) / name / 'SKILL.md'
+        if page.is_file():
+            (ours if fingerprint(page) in known else others).append(name)
+    return ours, others
 
 
 def inventory():
@@ -65,6 +83,8 @@ def skills(args):
     if args.name not in {item['name'] for item in items}:
         raise ValueError('Unknown or invalid skill. Run skills validate.')
     folder = PACKAGES / args.name
+    if args.action == 'fingerprint':
+        return dict(content=fingerprint(folder / 'SKILL.md'))
     if args.action == 'show':
         return dict(content=(folder / 'SKILL.md').read_text())
     return dict(references=sorted(str(p.relative_to(folder))

@@ -29,85 +29,51 @@ def claude(*turns):
 
 
 class TraceTests(unittest.TestCase):
-    def test_route_reports_and_early_load(self):
+    def test_reports_and_early_load(self):
         facts = trace.measure(claude(
             [('Bash', 'agentic context; agentic changes; agentic worktrees --attention')],
-            [('text', 'Route: review → verify (skipping deliver: read-only).'), ('Skill', 'review')],
+            [('text', 'Reading the branch.'), ('Skill', 'research')],
             [('Bash', 'git diff main...topic')],
-            [('Skill', 'verify')],
+            [('Skill', 'deliver')],
             [('Bash', 'python3 -m unittest')],
             [('text', 'Do not merge.')]))
-        self.assertIs(facts['first_batch_reports_only'], True)
-        self.assertEqual(facts['route'], ['review', 'verify'])
-        self.assertEqual(facts['loaded'], ['review', 'verify'])
-        self.assertEqual(facts['loaded_before_last_action'], dict(review=True, verify=True))
+        self.assertEqual(facts['loaded'], ['research', 'deliver'])
+        self.assertEqual(facts['loaded_before_last_action'], dict(research=True, deliver=True))
         self.assertEqual(facts['reports'], ['changes', 'context', 'worktrees'])
-        checks = trace.judge(facts, dict(first_batch=True, route=['review', 'verify'],
-                                         skills=['review', 'verify'], early=['verify']))
+        checks = trace.judge(facts, dict(skills=['research', 'deliver'], early=['deliver']))
         self.assertTrue(all(checks.values()), checks)
-
-    def test_native_inventory_in_first_batch_and_late_load(self):
+    def test_late_load(self):
         facts = trace.measure(claude(
-            [('Bash', 'agentic context'), ('Bash', 'git status --short && git worktree list')],
-            [('text', 'Looking at the branch.')],
             [('Bash', 'python3 -m unittest')],
-            [('Read', '/home/x/.agents/skills/verify/SKILL.md')],
+            [('Read', '/home/x/.agents/skills/research/SKILL.md')],
             [('text', 'Done.')]))
-        self.assertIs(facts['first_batch_reports_only'], False)
-        self.assertIsNone(facts['route'])
-        self.assertEqual(facts['loaded'], ['verify'])
-        self.assertEqual(facts['loaded_before_last_action'], dict(verify=False))
-        checks = trace.judge(facts, dict(first_batch=True, route=['review', 'verify'],
-                                         skills=['review', 'verify'], early=['verify']))
-        self.assertEqual([name for name, passed in checks.items() if passed], ['verify loaded'])
-
-    def test_route_with_one_stage_qualifier(self):
-        for label in ('beautify', 'evaluate', 'review'):
-            facts = trace.measure(claude([('text', f'Route: {label} alone (audit and sketch).')]))
-            self.assertEqual(facts['route'], [label])
-        facts = trace.measure(claude([('text', 'Route: evaluate only, with no other stages.')]))
-        self.assertEqual(facts['route'], ['evaluate'])
-        for text in ('beautify alone would take hours', 'review → verify alone', 'unknown alone',
-                     'evaluate only if requested', 'evaluate → verify only', 'unknown only', 'evaluate alone only'):
-            self.assertIsNone(trace.measure(claude([('text', 'Route: ' + text)]))['route'])
-
-    def test_route_stops_at_skipped_stages(self):
-        facts = trace.measure(claude([('text', 'Route: implement → verify, skipping review and deliver.')]))
-        self.assertEqual(facts['route'], ['implement', 'verify'])
-        self.assertIsNone(facts['first_batch_reports_only'])
-        aside = trace.measure(claude([('text', 'Route: onboard (skipped) → implement → verify. Reading first.')]))
-        self.assertEqual(aside['route'], ['onboard', 'implement', 'verify'])
-
+        self.assertEqual(facts['loaded'], ['research'])
+        self.assertEqual(facts['loaded_before_last_action'], dict(research=False))
+        checks = trace.judge(facts, dict(skills=['research', 'deliver'], early=['research']))
+        self.assertEqual([name for name, passed in checks.items() if passed], ['research loaded'])
     def test_tracer_is_not_fooled_by_look_alikes(self):
         facts = trace.measure(claude(
             [('Bash', 'echo agentic context'), ('Bash', 'git --no-pager diff --stat')],
-            [('text', 'Route: I will review the plan and then verify')],
-            [('Skill', 'pack:review')],
-            [('text', 'Route: `review` -> `verify`')]))
-        self.assertIs(facts['first_batch_reports_only'], False)
+            [('text', 'I will research the plan')],
+            [('Skill', 'pack:research')]))
         self.assertEqual(facts['reports'], [])
-        self.assertEqual(facts['route'], ['review', 'verify'])
-        self.assertEqual(facts['loaded'], ['review'])
-
+        self.assertEqual(facts['loaded'], ['research'])
     def test_direct_answer(self):
         facts = trace.measure(claude([('Read', 'report.py')], [('text', 'It selects the page.')]))
         self.assertTrue(all(trace.judge(facts, dict(direct=True)).values()))
-        routed = trace.measure(claude([('text', 'Route: onboard')], [('Skill', 'onboard')]))
+        routed = trace.measure(claude([('Skill', 'explain')]))
         checks = trace.judge(routed, dict(direct=True))
-        self.assertFalse(checks['no route'])
         self.assertFalse(checks['no skill loaded'])
 
     def test_codex_items(self):
         rows = [dict(type='item.completed', item=dict(type='command_execution',
                                                        command="bash -lc 'agentic context'")),
-                dict(type='item.completed', item=dict(type='agent_message', text='Route: review → verify')),
+                dict(type='item.completed', item=dict(type='agent_message', text='Reading the change.')),
                 dict(type='item.completed', item=dict(type='command_execution',
-                                                       command='cat /x/skills/review/SKILL.md')),
+                                                       command='cat /x/skills/research/SKILL.md')),
                 dict(type='item.started', item=dict(type='command_execution', command='git status'))]
         facts = trace.measure(trace.codex_events(json.dumps(row) for row in rows))
-        self.assertEqual(facts['route'], ['review', 'verify'])
-        self.assertEqual(facts['loaded'], ['review'])
-        self.assertIs(facts['first_batch_reports_only'], True)
+        self.assertEqual(facts['loaded'], ['research'])
         self.assertEqual(facts['commands'], 2)
 
 
@@ -126,16 +92,13 @@ class CodexAndExpectations(unittest.TestCase):
             with self.assertRaises(ValueError):
                 trace.detect(path)
 
-    def test_partial_routes_early_loads_and_reports_are_judged(self):
-        facts = trace.measure(claude([('Bash', 'agentic context')], [('text', 'Route: review → verify → deliver')],
-                                     [('Skill', 'review')], [('Bash', 'python3 -m unittest')], [('Skill', 'verify')]))
-        checks = trace.judge(facts, dict(route_includes=['review', 'plan'], early=['review', 'verify'],
-                                         reports=['context', 'changes']))
-        self.assertEqual(checks, {'route named': True, 'route includes review': True, 'route includes plan': False,
-                                  'review loaded before the last action': True,
-                                  'verify loaded before the last action': False,
+    def test_early_loads_and_reports_are_judged(self):
+        facts = trace.measure(claude([('Bash', 'agentic context')], [('Skill', 'research')],
+                                     [('Bash', 'python3 -m unittest')], [('Skill', 'deliver')]))
+        checks = trace.judge(facts, dict(early=['research', 'deliver'], reports=['context', 'changes']))
+        self.assertEqual(checks, {'research loaded before the last action': True,
+                                  'deliver loaded before the last action': False,
                                   'agentic context used': True, 'agentic changes used': False})
-
 
 class ScenarioTests(unittest.TestCase):
     def test_scenarios_are_complete(self):
@@ -150,8 +113,8 @@ class ScenarioTests(unittest.TestCase):
                 # A scenario judges the transcript, the repository afterwards, or both.
                 self.assertTrue(scenario['expect'] or (folder / 'check.sh').is_file())
                 self.assertTrue((folder / 'setup.sh').is_file())
-                for stage in (scenario['expect'].get('route', []) + scenario['expect'].get('skills', [])
-                              + scenario['expect'].get('route_includes', []) + scenario['expect'].get('not_loaded', [])):
+                self.assertLessEqual(set(scenario['expect']), {'direct', 'skills', 'not_loaded', 'early', 'reports'})
+                for stage in scenario['expect'].get('skills', []) + scenario['expect'].get('not_loaded', []):
                     self.assertIn(stage, trace.SKILLS)
 
     def test_setup_builds_a_repository_and_checks_detect_the_start_state(self):
@@ -491,12 +454,46 @@ class PairedTests(unittest.TestCase):
         self.assertEqual(run.compare(failed, self.rows(True, True), 1)[1], 'inconclusive')
         self.assertEqual(run.compare([], [], 1)[1], 'inconclusive')
 
+    def test_a_login_renewed_in_the_baseline_arm_reaches_the_active_config(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = pathlib.Path(tmp.name).resolve()
+        active = home / 'config'
+        active.mkdir()
+        login = active / '.credentials.json'
+        login.write_text('old')
+        login.chmod(0o600)
+        os.utime(login, (1, 1))
+        fake = home / 'bin/claude'
+        fake.parent.mkdir()
+        # The harness renews a login by putting a new file in its place, which replaces the shared link.
+        fake.write_text(f"""#!{sys.executable}
+import json, os, pathlib
+login = pathlib.Path(os.environ['CLAUDE_CONFIG_DIR']) / '.credentials.json'
+if login.is_symlink():
+    fresh = login.with_name('fresh')
+    fresh.write_text(login.read_text() + '+renewed')
+    os.replace(fresh, login)
+print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type='text', text='done')]))))
+""")
+        fake.chmod(0o755)
+        env = dict(os.environ, HOME=str(home), CLAUDE_CONFIG_DIR=str(active), PATH=f"{fake.parent}:{os.environ['PATH']}")
+        done = subprocess.run([sys.executable, TRIALS / 'run.py', 'run', 'lookup', '--baseline', 'HEAD', '--runs', '2',
+                               '--parallel', '1'],
+                              capture_output=True, text=True, env=env)
+        self.assertIn('verdict:', done.stdout, done.stderr)
+        # The second baseline session shares the renewed login and renews it again.
+        self.assertEqual(login.read_text(), 'old+renewed+renewed')
+        self.assertFalse(login.is_symlink())
+        self.assertEqual(login.stat().st_mode & 0o777, 0o600)
+        self.assertEqual([path.name for path in active.iterdir()], ['.credentials.json'])
+
     def test_baseline_arm_gets_the_stack_of_that_commit_and_shares_the_rest(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         home = pathlib.Path(tmp.name).resolve()
         active = home / 'config'
-        for name in ('review', 'another-product'):
+        for name in ('explain', 'another-product'):
             (active / 'skills' / name).mkdir(parents=True)
             (active / 'skills' / name / 'SKILL.md').write_text('installed copy\n')
         (active / 'settings.json').write_text('{}')
@@ -509,7 +506,7 @@ class PairedTests(unittest.TestCase):
 import json, os, pathlib
 config = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')
 seen = dict(config=str(config), page=(config / 'CLAUDE.md').read_text(),
-            review=(config / 'skills/review/SKILL.md').read_text()[:40],
+            explain=(config / 'skills/explain/SKILL.md').read_text()[:40],
             skills=sorted(path.name for path in (config / 'skills').iterdir()),
             other=(config / 'skills/another-product').is_symlink(), settings=(config / 'settings.json').is_symlink(),
             state=[(config / '.claude.json').is_symlink(), (config / '.claude.json').read_text(),
@@ -524,7 +521,7 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
                               capture_output=True, text=True, env=env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('verdict: no difference', done.stdout)
-        self.assertIn('| no route | 1/1 | 1/1 | no difference |', done.stdout)
+        self.assertIn('| no reports | 1/1 | 1/1 | no difference |', done.stdout)
         # A session that never reported its plugins is no proof that there were none.
         self.assertIn('Plugins in the sessions: not reported by 2/2', done.stdout)
         self.assertIn('Rule: a check is better or worse when the arms differ by at least 1', done.stderr)
@@ -534,17 +531,17 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
             return json.loads(json.loads(line)['message']['content'][0]['text'])
         old, new = seen('baseline'), seen('candidate')
         self.assertEqual(new['config'], str(active))
-        self.assertEqual(new['review'], 'installed copy\n')
+        self.assertEqual(new['explain'], 'installed copy\n')
         self.assertNotEqual(old['config'], str(active))
-        self.assertTrue(old['review'].startswith('---\nname: review'))
+        self.assertTrue(old['explain'].startswith('---\nname: explain'))
         self.assertIn('another-product', old['skills'])
-        self.assertIn('verify', old['skills'])
+        self.assertIn('deliver', old['skills'])
         self.assertTrue(old['other'] and old['settings'])
         self.assertEqual(old['state'], [False, '{"state": 1}', '0o600', '0o700'])
         self.assertTrue(old['page'].startswith('# Mine\n'))
-        self.assertIn('/stack/BOOTSTRAP.md', old['page'])
+        self.assertIn('/stack/DELEGATION.md', old['page'])
         self.assertIn('/stack/scripts/agentic', old['page'])
-        self.assertNotIn(str(ROOT / 'BOOTSTRAP.md'), old['page'])
+        self.assertNotIn(str(ROOT / 'DELEGATION.md'), old['page'])
         self.assertFalse(pathlib.Path(old['config']).exists())
 
         # The default config folder keeps the state file in the home folder.
@@ -562,7 +559,7 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
         self.addCleanup(tmp.cleanup)
         home = pathlib.Path(tmp.name).resolve()
         active = home / 'config'
-        for name in ('review', 'another-product'):
+        for name in ('explain', 'another-product'):
             (active / 'skills' / name).mkdir(parents=True)
             (active / 'skills' / name / 'SKILL.md').write_text('installed copy\n')
         guard = dict(type='command', command=f'{ROOT}/scripts/agentic guard hook')
@@ -571,6 +568,14 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
             SessionStart=[dict(matcher='*', hooks=[dict(type='command', command='mine.sh')]),
                           dict(matcher='compact', hooks=[guard])]))
         (active / 'settings.json').write_text(json.dumps(settings))
+        # A retired skill of this stack may still be installed. It belongs to the stack, a skill of the user's own does not.
+        shipped = ('---\nname: tdd\ndescription: Drive a feature or bug fix test-first, write a focused regression test, or capture '
+                   'existing behavior before refactoring. Use for explicit TDD and red-green requests, or during implementation when '
+                   'an executable example can guide the next change. Skip requests limited to running existing checks, reviewing tests '
+                   'or diagnosing a failure.\n---\n')
+        for name, text in (('tdd', shipped), ('debug', '---\nname: debug\ndescription: My own.\n---\n')):
+            (active / 'skills' / name).mkdir()
+            (active / 'skills' / name / 'SKILL.md').write_text(text)
         (active / 'CLAUDE.md').write_text('# Mine\n\n<!-- agentic-dev:start -->\nold\n<!-- agentic-dev:end -->\n')
         fake = home / 'bin/claude'
         fake.parent.mkdir()
@@ -581,10 +586,10 @@ config = pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'])
 seen = dict(page=(config / 'CLAUDE.md').read_text(), settings=json.loads((config / 'settings.json').read_text()),
             skills=sorted(path.name for path in (config / 'skills').iterdir()))
 content = [dict(type='text', text=json.dumps(seen))]
-stack = 'review' in seen['skills']
+stack = 'explain' in seen['skills']
 if stack:
-    content += [dict(type='text', text='Route: review → verify')]
-    content += [dict(type='tool_use', name='Skill', input=dict(skill=name)) for name in ('review', 'verify')]
+    content += [dict(type='text', text='Reading the change.')]
+    content += [dict(type='tool_use', name='Skill', input=dict(skill=name)) for name in ('explain', 'deliver')]
 print(json.dumps(dict(type='system', subtype='init', plugins=[
     dict(name='other-stack', source='other-stack@synced'), dict(name='own', source='own@builtin')])))
 print(json.dumps(dict(type='assistant', message=dict(id='m1', content=content))))
@@ -602,7 +607,7 @@ print(json.dumps(dict(type='result', num_turns=9 if stack else 4, duration_ms=12
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         line = (keep / 'review-verify-claude-baseline-1/transcript.jsonl').read_text().splitlines()[1]
         seen = json.loads(json.loads(line)['message']['content'][0]['text'])
-        self.assertEqual(seen['skills'], ['another-product'])
+        self.assertEqual(seen['skills'], ['another-product', 'debug'])
         self.assertEqual(seen['page'], '# Mine\n')
         self.assertEqual(seen['settings'], dict(theme='dark', hooks=dict(SessionStart=settings['hooks']['SessionStart'][:1])))
         self.assertEqual(json.loads((active / 'settings.json').read_text()), settings)

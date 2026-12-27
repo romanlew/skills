@@ -513,7 +513,7 @@ def secrets(args):
             data[severity] = report[severity]
     if fail:
         data['next'] = ('Remove the value from every listed commit before it leaves this machine and rotate it if it '
-                        f'was ever shared. Add a reviewed false positive to {ALLOW_FILE} by its allow value.')
+                        f'was ever shared. Add a false positive to {ALLOW_FILE} by its allow value only after the user confirmed it.')
     data['exit'] = 1 if fail else 0
     return data
 

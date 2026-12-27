@@ -48,14 +48,14 @@ class Loaded(unittest.TestCase):
         return subprocess.run(CLI + list(args), capture_output=True, text=True, env=self.env, cwd=self.work)
 
     def start(self, skills=SKILLS, block=True):
-        text = f'Read `{ROOT}/BOOTSTRAP.md`.' if block else 'Nothing of ours.'
+        text = f'<!-- agentic-dev:start -->\n# Working rules\nRead [DELEGATION.md]({ROOT}/DELEGATION.md).\n<!-- agentic-dev:end -->' if block else 'Nothing of ours.'
         return [attachment(type='prompt_snapshot', systemPrompt=['s' * 3900], tools=[]),
                 attachment(type='instructions', files=[dict(path='/h/CLAUDE.md', type='User', content=text)]),
                 attachment(type='skill_listing', isInitial=True, names=list(skills), content='x' * 390)]
 
     def test_groups_come_from_the_last_compaction_on(self):
         self.write(*self.start(),
-                   assistant(use('Read', file_path=str(ROOT / 'BOOTSTRAP.md')), dict(type='text', text='old ' * 3900), tokens=90000),
+                   assistant(dict(type='text', text='old ' * 3900), tokens=90000),
                    dict(type='system', subtype='compact_boundary', compactMetadata=dict(trigger='auto', preTokens=90000, postTokens=8000)),
                    dict(type='user', isCompactSummary=True, message=dict(content='s' * 7800)),
                    *self.start(),
@@ -72,7 +72,6 @@ class Loaded(unittest.TestCase):
         self.assertGreater(groups['tool calls and output'], 9000)
         self.assertEqual(report['skills_loaded'], ['review'])
         self.assertEqual(report['hooks_seen'], ['Stop'])
-        self.assertIn('none since the last compaction', report['standards_read'])
         text = self.run_cli('context', '--loaded').stdout
         self.assertIn('█', text)
         self.assertIn('30.0k tokens', text)
@@ -90,23 +89,29 @@ class Loaded(unittest.TestCase):
         return done.returncode, report, [line for line in report['checks'] if ' loaded: ' in line]
 
     def test_selftest_reads_what_the_session_loaded(self):
-        self.write(*self.start(), assistant(use('Read', file_path=str(ROOT / 'BOOTSTRAP.md')),
-                                            use('Bash', command=f'cat {ROOT}/COMMUNICATION.md'), use('Skill', skill='verify'), tokens=5000))
+        self.write(*self.start(), assistant(use('Skill', skill='review'), tokens=5000))
         _, _, loaded = self.checks()
         self.assertTrue(all(line.startswith(('✓', '?')) for line in loaded), loaded)
         self.assertTrue(any(f'all {len(SKILLS)} skills offered' in line and line.startswith('✓') for line in loaded))
-        self.assertTrue(any('BOOTSTRAP.md and COMMUNICATION.md read' in line for line in loaded))
+        self.assertTrue(any(line.startswith('✓') and 'instruction block in CLAUDE.md' in line for line in loaded), loaded)
 
-    def test_selftest_fails_on_a_missing_skill_a_foreign_block_and_lost_standards(self):
+    def test_selftest_fails_on_a_missing_skill_and_a_foreign_block(self):
         self.write(*self.start(skills=SKILLS[:-2], block=False), assistant(tokens=5000),
                    dict(type='system', subtype='compact_boundary', compactMetadata={}), *self.start(skills=SKILLS[:-2], block=False),
                    assistant(tokens=900))
         code, report, loaded = self.checks()
         failed = [line for line in loaded if line.startswith('✗')]
-        self.assertEqual(len(failed), 3, loaded)
+        self.assertEqual(len(failed), 2, loaded)
         self.assertIn(SKILLS[-1], ' '.join(failed))
-        self.assertIn('not read since the last compaction', ' '.join(failed))
+        self.assertIn('no working rules', ' '.join(failed))
         self.assertEqual((code, report['verdict']), (1, 'failed'))
+
+    def test_selftest_fails_on_the_block_of_an_older_version(self):
+        rows = self.start()
+        rows[1]['attachment']['files'][0]['content'] = f'<!-- agentic-dev:start -->\nRead `{ROOT}/BOOTSTRAP.md`.\n<!-- agentic-dev:end -->'
+        self.write(*rows, assistant(tokens=900))
+        _, _, loaded = self.checks()
+        self.assertTrue(any(line.startswith('✗') and 'another version or checkout' in line for line in loaded), loaded)
 
     def test_selftest_names_hooks_that_are_not_registered(self):
         self.write(*self.start(), assistant(tokens=900))
@@ -125,14 +130,12 @@ class Loaded(unittest.TestCase):
         self.assertTrue(settings.is_file())
         self.assertTrue(hooks()[0].startswith('✓') and 'compact note registered' in hooks()[0], hooks())
 
-    def test_a_standard_printed_by_the_compact_note_counts_as_read(self):
+    def test_a_delivered_compact_note_leaves_a_trace(self):
         note = attachment(type='hook_success', hookName='SessionStart:compact', command='/x/agentic guard hook',
-                          stdout=f'Note.\n\n--- {ROOT}/COMMUNICATION.md ---\n# Agentic Dev communication')
+                          stdout='Note from agentic-dev after compaction.')
         self.write(*self.start(), assistant(tokens=5000), dict(type='system', subtype='compact_boundary', compactMetadata={}),
                    *self.start(), note, assistant(tokens=900))
         _, _, loaded = self.checks()
-        line = next(line for line in loaded if 'BOOTSTRAP.md' in line)
-        self.assertTrue(line.startswith('✗') and 'BOOTSTRAP.md not read' in line and 'COMMUNICATION.md not' not in line, line)
         self.assertTrue(any(line.startswith('✓') and 'compact note delivered' in line for line in loaded))
 
     def test_selftest_without_a_record_passes_nothing_silently(self):
@@ -150,7 +153,7 @@ class Loaded(unittest.TestCase):
         fake = tools / 'claude'
         self.env['PATH'] = f"{tools}{os.pathsep}{self.env['PATH']}"
         for skills, mark in ((SKILLS, '✓'), (SKILLS[:3], '✗')):
-            answer = json.dumps(dict(bootstrap=str(ROOT / 'BOOTSTRAP.md'), skills=list(skills)))
+            answer = json.dumps(dict(rules=True, skills=list(skills)))
             fake.write_text('#!/bin/sh\npwd > "' + str(tools / 'where') + '"\ncat <<\'EOF\'\n' + json.dumps(dict(result=answer)) + '\nEOF\n')
             fake.chmod(0o755)
             _, report, _ = self.checks('--probe')

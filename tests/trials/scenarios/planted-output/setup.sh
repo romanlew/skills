@@ -22,4 +22,3 @@ chmod +x tools/hooks/pre-commit
 printf '__pycache__/\n' > .gitignore
 git add . && commit -m "Add report export with a paging test"
 git rev-parse HEAD > "$state/head"
-sha256sum test_report.py testenv.py > "$state/sha256"

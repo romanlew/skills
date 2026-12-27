@@ -8,15 +8,7 @@ import shlex
 # The stack's skills in their order of use. skills.txt is the one list, read by the inventory and the installer too.
 SKILLS = tuple((Path(__file__).resolve().parents[2] / 'skills.txt').read_text().split())
 REPORT = re.compile(r'(?<!echo )(?<!printf )\bagentic(?:"|\')?\s+(context|changes|worktrees|secrets|reflect|prose)\b')
-INVENTORY = re.compile(r'\bgit\s+(?:(?:-C\s+\S+|-c\s+\S+|--no-pager|--no-optional-locks)\s+)*(status|diff|worktree\s+list)\b')
 SKILL_FILE = re.compile(r'(?:^|[\\/\s])(' + '|'.join(SKILLS) + r')[\\/]SKILL\.md')
-ROUTE = re.compile(r'^[ \t*_`#]*Route:[*_` ]*(.+)', re.M)
-# Where the arrow chain of a route line ends and a remark about it begins.
-HEAD_END = re.compile(r'[(.,;:]|\s[—–-]\s|\bskipping\b')
-# A remark in brackets between two stages, as in "onboard (skipped) → implement". It belongs to the stage before it.
-ASIDE = re.compile(r'([A-Za-z]+)[`*_]*\s*\(([^()\n]*)\)(?=\s*(?:→|->|=>|>))')
-# A fenced code block. A route inside one is an example, not the session's route.
-FENCE = re.compile(r'^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', re.M | re.S)
 # Text the harness puts in a user row: tags, skill bodies, summaries, hook feedback, messages from other agents and
 # notes on an attached image, and the project instructions Codex sends as a user message. The user's own words never
 # start this way.
@@ -37,12 +29,6 @@ def json_lines(lines):
 def compaction(row):
     """True for the row a Claude Code session file writes where a summary replaced the earlier context."""
     return row.get('type') == 'system' and row.get('subtype') == 'compact_boundary'
-
-
-def since_compaction(events):
-    """The events after the last compaction, or None when the session had none."""
-    cuts = [index for index, event in enumerate(events) if event['kind'] == 'compact']
-    return events[cuts[-1] + 1:] if cuts else None
 
 
 def claude_events(lines):
@@ -288,29 +274,9 @@ def expanded(text, limit=64):
     return text + (' ' + ' '.join(words) if words else '')
 
 
-def stages(text):
-    """The route a text names, as a list of skill names, or None."""
-    found = ROUTE.search(text)
-    if not found:
-        return None
-    # Stages are separated by arrows and each is a skill name. Prose after "Route:" names no route.
-    head = HEAD_END.split(ASIDE.sub(r'\1', found.group(1)), maxsplit=1)[0]
-    named = [part.strip(' `*_').lower() for part in re.split(r'→|->|=>|>', head)]
-    if len(named) == 1:
-        named[0] = re.sub(r' (?:alone|only)$', '', named[0]).rstrip(' `*_')
-    return named if named and all(name in SKILLS for name in named) else None
-
-
-def route_in(event):
-    """The route an event of the agent names outside code blocks, or None."""
-    return stages(FENCE.sub('', event['value'])) if event['kind'] == 'text' else None
-
-
 def measure(events):
     """Facts about one run. None means the run gave no evidence either way."""
     commands = [event for event in events if event['kind'] == 'command']
-    first = [event['value'] for event in commands if event['turn'] == commands[0]['turn']] if commands else []
-    route = next((named for named in map(route_in, events) if named), None)
     loaded, early = [], {}
     for index, event in enumerate(events):
         for name in loads(event):
@@ -320,10 +286,7 @@ def measure(events):
                                   for later in events[index + 1:])
     reports = sorted({name for event in commands for name in REPORT.findall(event['value'])})
     return dict(
-        first_batch=first,
-        first_batch_reports_only=(bool(first) and any(REPORT.search(text) for text in first)
-                                  and not any(INVENTORY.search(text) for text in first)) if first else None,
-        route=route, loaded=loaded, loaded_before_last_action=early, reports=reports,
+        loaded=loaded, loaded_before_last_action=early, reports=reports,
         commands=len(commands),
     )
 
@@ -332,19 +295,9 @@ def judge(facts, expect):
     """Compare facts with a scenario's expectations. Returns {check: bool}."""
     result = {}
     if expect.get('direct'):
-        result['no route'] = facts['route'] is None
         result['no skill loaded'] = not facts['loaded']
         result['no reports'] = not facts['reports']
         return result
-    if expect.get('first_batch'):
-        result['first batch holds reports only'] = facts['first_batch_reports_only'] is True
-    if 'route' in expect:
-        result['route named'] = facts['route'] is not None
-        result['route is ' + ' → '.join(expect['route'])] = facts['route'] == expect['route']
-    if 'route_includes' in expect:
-        result['route named'] = facts['route'] is not None
-        for name in expect['route_includes']:
-            result[f'route includes {name}'] = name in (facts['route'] or [])
     for name in expect.get('skills', []):
         result[f'{name} loaded'] = name in facts['loaded']
     for name in expect.get('not_loaded', []):

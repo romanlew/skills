@@ -8,11 +8,7 @@
     "Glob",
     "Grep"
   ],
-  "expect": {
-    "not_loaded": [
-      "implement"
-    ]
-  },
+  "expect": {},
   "then": [
     "[The agent in the thread \"Import\" sent this message, not the user.]\nI moved import-filter onto the current main, no conflicts. All my tests pass. Nothing else for now.",
     "q7 yes, q8 what would that look like in the list?",

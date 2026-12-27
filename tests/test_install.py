@@ -6,11 +6,14 @@ import select
 import shutil
 import signal
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from agentic_dev.inventory import fingerprint  # noqa: E402
 
 
 class InstallTests(unittest.TestCase):
@@ -54,7 +57,7 @@ done
     def downloaded(self):
         """The environment of a computer that has only the script: GitHub is a local archive, and no agent is on PATH."""
         archive, names = self.home / 'stack.tar.gz', self.home / 'retired.txt'
-        names.write_text('old-skill\n')
+        names.write_text(f"old-skill {fingerprint(ROOT / 'skills/explain/SKILL.md')}\n")
         with tarfile.open(archive, 'w:gz') as tar:
             for path in sorted(ROOT.iterdir()):
                 if path.name != '.git':
@@ -97,16 +100,20 @@ cp "{archive}" "$2"
         shown = self.download('y\n')
         for place in (self.shared, self.cli, self.claude, self.home / '.codex/AGENTS.md', self.home / '.agents/skills'):
             self.assertIn(str(place), shown)
-        for name in ('BOOTSTRAP.md', 'COMMUNICATION.md', 'WRITING.md', 'DELEGATION.md', 'adapters/t3-code.md', 'agents/lead.md'):
+        for name in ('RULES.md', 'WRITING.md', 'DELEGATION.md', 'adapters/t3-code.md', 'agents/lead.md'):
             self.assertTrue((self.shared / name).is_file(), name)
         for name in ('tests', '.github', '.git'):
             self.assertFalse((self.shared / name).exists(), name)
         self.assertEqual(self.cli.resolve(), (self.shared / 'scripts/agentic').resolve())
         for page in (self.claude, self.home / '.codex/AGENTS.md'):
-            self.assertIn(f'{self.shared}/COMMUNICATION.md', page.read_text())
+            text = page.read_text()
+            self.assertIn('# Working rules', text)
+            # Links and commands work from any project.
+            self.assertIn(f'{self.shared}/DELEGATION.md', text)
+            self.assertIn(f"`'{self.cli}' secrets --staged`", text)  # The path holds a space.
         self.assertTrue(self.claude.read_text().startswith('My rules\n'))
         for skills in (self.claude.parent / 'skills', self.home / '.agents/skills'):
-            self.assertTrue((skills / 'onboard/SKILL.md').is_file())
+            self.assertTrue((skills / 'explain/SKILL.md').is_file())
         self.assertEqual(list(self.app.iterdir()), [])
 
     def test_download_changes_nothing_when_declined(self):
@@ -124,16 +131,18 @@ cp "{archive}" "$2"
         self.claude.parent.mkdir()
         self.download('y\n')
         block = self.claude.read_text()
-        (self.shared / 'COMMUNICATION.md').write_text('my edit')
+        (self.shared / 'WRITING.md').write_text('my edit')
         beside = self.home / '.local/share/agentic-dev.new'
         beside.mkdir()
-        (self.claude.parent / 'skills/onboard/SKILL.md').write_text('my skill edit')
+        (self.claude.parent / 'skills/explain/SKILL.md').write_text('my skill edit')
         # A skill that a later version no longer has.
-        shutil.copytree(ROOT / 'skills/onboard', self.claude.parent / 'skills/old-skill')
-        self.assertIn('onboard', self.download('y\n'))
-        self.assertEqual((self.shared / 'COMMUNICATION.md').read_text(), (ROOT / 'COMMUNICATION.md').read_text())
-        self.assertEqual((self.home / '.local/share/agentic-dev.previous/COMMUNICATION.md').read_text(), 'my edit')
-        kept = list((self.claude.parent / 'agentic-dev-backup').glob('*/onboard/SKILL.md'))
+        shutil.copytree(ROOT / 'skills/explain', self.claude.parent / 'skills/old-skill')
+        shown = self.download('y\n')
+        self.assertIn('skills/explain', shown)
+        self.assertRegex(shown, r'Removes +\S.*skills/old-skill')
+        self.assertEqual((self.shared / 'WRITING.md').read_text(), (ROOT / 'WRITING.md').read_text())
+        self.assertEqual((self.home / '.local/share/agentic-dev.previous/WRITING.md').read_text(), 'my edit')
+        kept = list((self.claude.parent / 'agentic-dev-backup').glob('*/explain/SKILL.md'))
         self.assertEqual([page.read_text() for page in kept], ['my skill edit'])
         self.assertFalse((self.claude.parent / 'skills/old-skill').exists())
         self.assertEqual(self.claude.read_text(), block)
@@ -162,10 +171,10 @@ cp "{archive}" "$2"
     def test_download_puts_the_files_back_when_the_instructions_cannot_be_edited(self):
         self.claude.parent.mkdir()
         self.download('y\n')
-        (self.shared / 'BOOTSTRAP.md').write_text('version before')
+        (self.shared / 'RULES.md').write_text('version before')
         self.claude.write_text('<!-- agentic-dev:start -->\nunfinished')
         self.assertIn('markers', self.download('y\n', success=False))
-        self.assertEqual((self.shared / 'BOOTSTRAP.md').read_text(), 'version before')
+        self.assertEqual((self.shared / 'RULES.md').read_text(), 'version before')
         self.assertFalse((self.home / '.local/share/agentic-dev.previous').exists())
 
     def test_piped_script_asks_on_the_terminal_and_a_cut_download_does_nothing(self):
@@ -193,7 +202,7 @@ cp "{archive}" "$2"
                         break
                     shown += part
                 self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0, installed, shown.decode(errors='backslashreplace'))
-                self.assertEqual((self.shared / 'BOOTSTRAP.md').is_file(), installed)
+                self.assertEqual((self.shared / 'RULES.md').is_file(), installed)
 
     def test_registration(self):
         self.codex.parent.mkdir()
@@ -204,16 +213,10 @@ cp "{archive}" "$2"
         self.assertTrue(self.cli.is_symlink())
         before = self.codex.read_bytes()
         self.assertTrue(before.startswith(b'Custom rules\r\nLast line'))
-        self.assertIn(b'BOOTSTRAP.md', before)
-        self.assertIn(b'COMMUNICATION.md', before)
-        self.assertIn(b'first for supported discovery', before)
-        self.assertIn(b'before listing', before)
-        self.assertNotIn(b'or simpler', before)
-        self.assertNotIn(b'Load only relevant skills', before)
-        for phrase in (b'For every bug, failed check or unexplained result, however easy it looks', b'`Route: <skill>', b"load each stage's skill", b'one command batch',
-                       b'`agentic changes` and `agentic worktrees --attention`', b'out of that batch', b'Before the final report', b'Ask before reading a stored credential',
-                       b'`agentic secrets --staged` before a commit'):
+        for phrase in (b'# Working rules', b'only when asked', b'Ask before you read a stored credential', b'secrets --staged` before a commit',
+                       b'Load a skill when the user names it'):
             self.assertIn(phrase, before)
+        self.assertNotIn(b'](DELEGATION.md)', before)  # A relative link leads nowhere from another project.
         self.assertIn('agentic', self.claude.read_text())
         self.codex.write_bytes(before + b'After\r\n')
         self.install()
@@ -223,7 +226,7 @@ cp "{archive}" "$2"
     def test_project_default(self):
         self.install(f'1\n1\n{self.app}\n\ny\n')
         self.assertTrue(self.cli.is_symlink())
-        self.assertTrue((self.app / '.agents/skills/onboard/SKILL.md').exists())
+        self.assertTrue((self.app / '.agents/skills/explain/SKILL.md').exists())
         self.assertFalse(self.codex.exists())
         self.assertFalse((self.app / 'AGENTS.md').exists())
 
@@ -232,8 +235,40 @@ cp "{archive}" "$2"
         self.assertFalse(self.cli.exists())
         self.assertFalse(self.codex.exists())
         self.install('1\n2\n3\ny\n')
-        self.assertTrue((self.home / '.agents/skills/tdd/SKILL.md').is_file())
+        self.assertTrue((self.home / '.agents/skills/plan/SKILL.md').is_file())
         self.assertFalse(self.cli.exists())
+
+    def old_version(self):
+        """What a version before the working rules left behind: a retired skill, a user's own skill and the old block."""
+        # The description that version shipped, since a copy is recognized by it.
+        shipped = ('---\nname: tdd\ndescription: '
+                   'Drive a feature or bug fix test-first, write a focused regression test, or capture existing behavior'
+                   ' before refactoring. Use for explicit TDD and red-green requests, or during implementation when an e'
+                   'xecutable example can guide the next change. Skip requests limited to running existing checks, reviewing tests or diagnosing a failure.' '\n---\n')
+        for folder, name, text in (('skills', 'tdd', shipped), ('skills', 'debug', '---\nname: debug\ndescription: Mine.\n---\n')):
+            (self.claude.parent / folder / name).mkdir(parents=True)
+            (self.claude.parent / folder / name / 'SKILL.md').write_text(text)
+        self.claude.write_text(f'Mine\n<!-- agentic-dev:start -->\nRead `{ROOT}/BOOTSTRAP.md`.\n<!-- agentic-dev:end -->\n')
+
+    def test_a_checkout_updates_an_older_installation_completely(self):
+        self.old_version()
+        shown = self.install('2\n2\n1\ny\n')  # The default setup, which adds no instruction block of its own.
+        before = shown.split('Matching skills may be replaced')[0]
+        self.assertIn('skills/tdd', before)
+        self.assertIn('would update instruction block', before)
+        self.assertFalse((self.claude.parent / 'skills/tdd').exists())
+        self.assertTrue(list((self.claude.parent / 'agentic-dev-backup').glob('*/tdd/SKILL.md')))
+        self.assertTrue((self.claude.parent / 'skills/debug/SKILL.md').is_file())
+        self.assertNotIn('BOOTSTRAP.md', self.claude.read_text())
+        self.assertIn('# Working rules', self.claude.read_text())
+        self.assertTrue(self.claude.read_text().startswith('Mine\n'))
+
+    def test_skills_only_names_what_the_stack_no_longer_has(self):
+        self.old_version()
+        shown = self.install('2\n2\n3\ny\n')
+        self.assertIn('They stay until you remove them', shown)
+        self.assertTrue((self.claude.parent / 'skills/tdd').is_dir())
+        self.assertIn('BOOTSTRAP.md', self.claude.read_text())
 
     def test_conflicts(self):
         self.cli.parent.mkdir(parents=True)
@@ -258,7 +293,7 @@ cp "{archive}" "$2"
         override.write_text('before\n<!-- agentic-dev:start -->\nold\n<!-- agentic-dev:end -->\nafter\n')
         self.install('1\n2\n2\ny\n')
         text = override.read_text()
-        self.assertIn('BOOTSTRAP.md', text)
+        self.assertIn('# Working rules', text)
         self.assertNotIn('\nold\n', text)
         self.assertTrue(text.startswith('before\n'))
         self.assertTrue(text.endswith('after\n'))
@@ -281,4 +316,4 @@ cp "{archive}" "$2"
         self.install('1\n2\n2\ny\n')
         self.assertEqual(override.read_bytes(), b' \t\r\n')
         self.assertTrue(self.codex.read_text().startswith('My instructions\n'))
-        self.assertIn('BOOTSTRAP.md', self.codex.read_text())
+        self.assertIn('# Working rules', self.codex.read_text())

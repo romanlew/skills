@@ -32,6 +32,4 @@ Recheck the strongest finding against the original evidence. Look for an excepti
 
 ## Output
 
-Use 🔍 Findings and 💡 Recommendation. Respect the requested format. Omit decoration for short answers or plain text.
-
 Lead with the decision and why. Limit even the headline to the cases observed. A pattern in a sample cannot prove a universal rule. Show the evidence, what to preserve, ranked actions and how to measure improvement. Include only uncertainties that could change the decision.

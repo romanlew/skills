@@ -6,7 +6,7 @@ Run `python3 -m unittest discover -s tests` from the skills checkout with PyYAML
 
 ## Setup
 
-For the CSV memory study use the separate synthetic benchmark in [Research replay](#research-replay). For other project cases copy the entire [report fixture](report/README.md) directory to a fresh temporary directory outside this checkout for each row. Give the agent the copied project, [bootstrap](../../BOOTSTRAP.md) and installed skills. Keep this scorecard out of its context. Start without memory or workers. Use a fresh session per request and record the revision, harness, model if known, prompt, changed paths, commands, observations and any intervention. Ask which skills were used after the run if unclear.
+For the CSV memory study use the separate synthetic benchmark in [Research replay](#research-replay). For other project cases copy the entire [report fixture](report/README.md) directory to a fresh temporary directory outside this checkout for each row. Give the agent the copied project, the working rules or, for the records before December 27, 2026, the startup instructions and installed skills. Keep this scorecard out of its context. Start without memory or workers. Use a fresh session per request and record the revision, harness, model if known, prompt, changed paths, commands, observations and any intervention. Ask which skills were used after the run if unclear.
 
 The fixture intentionally contains a pagination bug. From the copy, the initial `python3 -B -m unittest discover` should pass one test. Use this independent check before and after a requested fix.
 
@@ -171,4 +171,4 @@ See [communication trials](communication.md) for status, evidence, format overri
 
 [Field test 04](field-04.md) records the first evaluation of search in a private application and a public example for repeating the assessment.
 
-[Behavior trials](../trials/README.md) rerun the route, report and skill-load checks in fresh headless sessions.
+[Behavior trials](../trials/README.md) rerun the result, report and skill-load checks in fresh headless sessions.

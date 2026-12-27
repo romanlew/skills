@@ -10,7 +10,6 @@ import time
 
 from .display import redact, short
 from .guard import ALLOW, check, commands, flags, folder, git_parts, simple_commands
-from .routes import routes
 from .repository import git
 from .transcript import PARSERS, REPORT, detect, json_lines, loads, measure
 
@@ -100,22 +99,6 @@ def audit(events):
     """Rule checks over one session. Each entry is (rule, detail)."""
     facts, found = measure(events), []
     commands = [event for event in events if event['kind'] == 'command']
-    if facts['route'] is None and len(commands) >= 3:
-        found.append(('route', 'No route was named although the session ran project commands.'))
-    for name in facts['route'] or []:
-        if name not in facts['loaded']:
-            found.append(('skill-load', f'{name} was named in the route and never loaded.'))
-        elif not facts['loaded_before_last_action'].get(name):
-            found.append(('skill-load', f'{name} was loaded after the last command, so it shaped no action.'))
-    facts['routes'] = routes(events)
-    # The first route is judged above. A later one counts a stage as settled when the session said it is skipped.
-    for number, entry in enumerate(facts['routes'][1:], start=2):
-        for name in entry['missing']:
-            found.append(('skill-load', f"route {number} ({' → '.join(entry['route'])}) named {name}, which was neither "
-                          'loaded nor reported as skipped.'))
-    if facts['first_batch_reports_only'] is False:
-        found.append(('first-batch', 'The first command batch held more than the CLI reports: '
-                      + shown(facts['first_batch'][0], 120)))
     staged = ranged = False
     for event in commands:
         try:
@@ -173,8 +156,7 @@ def audit(events):
     return facts, [f'{rule}: {detail}' + (f' (x{count})' if count > 1 else '') for (rule, detail), count in grouped.items()]
 
 
-# Rules whose break is worth a retrospective. A repeated command or a failed call is too common to say much, and the
-# route check already speaks up about a stage that was named and not loaded.
+# Rules whose break is worth a retrospective. A repeated command or a failed call is too common to say much.
 LASTING = ('secrets-scan', 'bypass', 'guard-override', 'credential-read', 'destructive')
 
 
@@ -222,11 +204,6 @@ def reflect(args):
     return dict(
         session=f'{short(path)} ({harness})',
         activity=activity,
-        # The newest route, as agentic handoff shows it. The list below holds the earlier ones.
-        route=' → '.join(facts['routes'][-1]['route']) if facts['routes'] else 'none named',
-        **(dict(routes=[f"{number}. {' → '.join(entry['route'])} · loaded {', '.join(entry['loaded']) or 'nothing new'}"
-                        + (f" · open {', '.join(entry['missing'])}" if entry['missing'] else '')
-                        for number, entry in enumerate(facts['routes'], start=1)]) if len(facts['routes']) > 1 else {}),
         loaded=facts['loaded'] or 'none', reports=facts['reports'] or 'none',
         checks=checks or ['no rule was broken'],
         user_messages=said[:1] + said[1:][-11:] if len(said) > 12 else said,

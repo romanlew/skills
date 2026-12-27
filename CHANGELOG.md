@@ -2,18 +2,21 @@
 
 ## Unreleased
 
+- **Smaller and measured.** We compared the stack with no stack on five models and kept what made the work better. The [results](tests/trials/README.md#what-the-stack-is-worth) show what each part is worth.
+- [One page of working rules](RULES.md) replaces the startup instructions and the communication standard. The installer writes its text into your global agent instructions, so a session no longer opens two long files first. Naming a route, loading a skill for each stage and running `agentic context` first are gone.
+- `implement`, `tdd`, `debug`, `refactor`, `onboard`, `verify` and `review` are gone. Agents did as well or better with a few sentences, which now stand in the working rules.
+- In [Beautify](docs/beautify.md) a council of four other agents scores the rendered screen. Every category needs 9 out of 10 before you see a mockup or the screen counts as finished. The skill also has concrete design rules, and compares with other products before a large redesign. The other skills are shorter.
+- The guard hook no longer checks routes or suggests a model at the end of a turn. The command guard, the commit scan and the reflect hint stay.
+- Update with `agentic sync` or by repeating the installation. The old skills move to the backup folder, and a skill of your own with one of those names stays. If your own instructions point to `BOOTSTRAP.md` or `COMMUNICATION.md`, remove those lines.
 - One command [installs the entire stack](README.md#entire-stack) without a checkout: the skills, the shared rules and the CLI. It asks once, and running it again updates everything. The README says what an install of only the skills leaves out.
-- When you coordinate [several agents](COMMUNICATION.md#several-agents), every question names its agent, reports stay apart from what the coordinator checked and a bare status message gets one line. The [delegation policy](DELEGATION.md#who-does-the-work) says when an existing agent, a new worker or the coordinator does the work. A status message between agents needs no reply.
+- When you coordinate [several agents](DELEGATION.md#talk-to-the-user-and-to-each-other), every question names its agent, reports stay apart from what the coordinator checked and a bare status message gets one line. The [delegation policy](DELEGATION.md#who-does-the-work) says when an existing agent, a new worker or the coordinator does the work. A status message between agents needs no reply.
 - [Behavior trials](tests/trials/README.md) can hold a conversation of several turns and can no longer send messages to your other sessions.
 - [Behavior trials](tests/trials/README.md#compare-the-stack-with-no-stack) can compare the stack with no stack through `--baseline none`. Paired runs also report turns, time, output tokens and cost. Every Claude Code run names the plugins its sessions loaded.
-- The startup instructions ask for a route on every bug, failed check or unexplained result, also when it looks easy. [Debug](docs/debug.md) says the same in its description. Run `agentic sync` or repeat the installation to update them.
-- The skills no longer name the `agentic` CLI, so a skill installed alone points to no outside program. With the full setup, [BOOTSTRAP.md](BOOTSTRAP.md#default-tool-usage) lists the reports for each skill.
-- On Claude, the standard and deep [worker tiers](DELEGATION.md#session-leads-and-worker-tiers) and the model advice use Opus 5.6.
+- A paired trial no longer logs you out of Claude Code when one of its sessions renews the login.
+- On Claude, the standard and deep [worker tiers](DELEGATION.md#session-leads-and-worker-tiers) use Opus 5.6.
 - [Evaluate](docs/evaluate.md) ranks improvements and includes a category scorecard by default. It shows where evidence is missing and which checks to repeat after a change.
-- [Beautify](docs/beautify.md) compares substantial redesigns with similar tools. It requires a forecast of at least 9/10 in each applicable category before mockups and checks the actual result after implementation.
-- [Implement](docs/implement.md) walks through consequential scenarios before coding. You can accept all recommendations or override individual decisions.
-- The [engineering principles](BOOTSTRAP.md#engineering-principles) now guide the whole stack. Existing workflows cover smaller alternatives, measured improvements, upgrades, release preparation and resuming unfinished work.
 - Session audits for agents use `agentic reflect --summary` to omit transcript text. Review and delivery use local scans and withhold sensitive findings.
+- The skills name no outside program, so a skill installed alone points to nothing that is missing.
 
 ## v0.1.0 (2026-12-21)
 
@@ -45,8 +48,8 @@ Look for a question that changes your design and an example you could turn into 
 
 ### Explore the full set
 
-- [Install all the skills](README.md#install) to build the agreed feature with [implement](docs/implement.md) and check the result with [verify](docs/verify.md).
-- Use [review](docs/review.md) to find problems and [handoff](docs/handoff.md) to leave a record for the next session.
+- [Install all the skills](README.md#install) to build the agreed feature with implement and check the result with verify.
+- Use `review` to find problems and [handoff](docs/handoff.md) to leave a record for the next session.
 - The optional [CLI](docs/cli.md) summarizes project changes, records checks and scans outgoing commits for possible secrets.
 
 Setup 3 copies only the skills. Setup 2 also changes global instructions for the selected agents across all projects. Skill selection varies by agent and model. The command guard hook is available for Claude Code.

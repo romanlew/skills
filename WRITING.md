@@ -1,6 +1,6 @@
 # Agentic Dev writing standard
 
-This standard covers text that stays: documentation, a README, a guide, a commit message, a request description, a skill and an instruction file. Replies in a conversation follow the [communication standard](COMMUNICATION.md). A project's own style guide comes first. Use this one where the project has none.
+This standard covers text that stays: documentation, a README, a guide, a commit message, a request description, a skill and an instruction file. Replies in a conversation follow the [working rules](RULES.md). A project's own style guide comes first. Use this one where the project has none.
 
 Write so that a tired reader understands on the first read.
 

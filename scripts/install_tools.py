@@ -2,6 +2,8 @@
 import argparse
 import os
 from pathlib import Path
+import re
+import shlex
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,15 +17,10 @@ def updated(path):
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ValueError(f'Cannot safely edit {path}')
     text = path.read_bytes().decode() if path.exists() else ''
-    names = (ROOT / 'skills.txt').read_text().split()
-    block = f"""{START}
-For software development, follow applicable project rules and read `{ROOT}/BOOTSTRAP.md`.
-For development replies, follow `{ROOT}/COMMUNICATION.md`. Keep simple answers short.
-Use `{LINK}` (agentic) first for supported discovery. Start project work with one command batch that holds only `agentic context`, plus `agentic changes` and `agentic worktrees --attention` when the task involves Git state. Run it before listing the project and keep `git status`, diff and worktree inventories out of that batch. Afterwards use native tools for exact detail the reports lack, or if the CLI is unavailable.
-For every bug, failed check or unexplained result, however easy it looks, and for other work beyond a simple answer, begin your first update with `Route: <skill> → <skill>` chosen from BOOTSTRAP.md, then load each stage's skill from this stack ({', '.join(names)}) when that stage starts. Say which stages you skip. Before the final report, check the route: load any named stage you have not loaded yet and apply it, or report it as skipped.
-Ask before reading a stored credential such as an environment file or token unless the request clearly covers it, and report any use by name. Run `agentic secrets --staged` before a commit and `agentic secrets --base <ref>` before a push or a pull request. Stop on a blocking finding.
-Reuse current evidence and inspect omitted details.
-{END}"""
+    # The rules stand in the file every session reads, so no agent has to open them first.
+    rules = re.sub(r'\]\((?![a-z]+:|#)', lambda _: f']({ROOT}/', (ROOT / 'RULES.md').read_text().strip())
+    rules = rules.replace('`agentic ', f'`{shlex.quote(str(LINK))} ')
+    block = f'{START}\n{rules}\n{END}'
     newline = '\r\n' if '\r\n' in text else '\n'
     block = block.replace('\n', newline)
     if START not in text and END not in text:
@@ -67,8 +64,15 @@ def write(path, text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--retired', action='store_true', help='print the retired skills of this stack in these skills folders')
     parser.add_argument('paths', nargs='*', type=Path)
     args = parser.parse_args()
+    if args.retired:
+        from agentic_dev.inventory import leftovers
+        for folder in args.paths:
+            for name in leftovers(folder)[0]:
+                print(folder / name)
+        return
     if not SOURCE.is_file() or not os.access(SOURCE, os.X_OK):
         raise ValueError(f'Missing executable {SOURCE}. Update your checkout.')
     if LINK.is_symlink() or LINK.exists():

@@ -16,8 +16,8 @@ Use the project's supported host integration. For example, GitHub uses pull requ
 
 ## Workflow discovery
 
-For other harnesses, add a pointer to the trusted checkout's BOOTSTRAP.md and scripts/agentic to local agent instructions. If instructions are unavailable, supply the bootstrap path in the task and use native tools where needed. Keep user-specific paths out of shared project files.
+For other harnesses, put the text of [RULES.md](../RULES.md) into the local agent instructions. If instructions are unavailable, name the path of that file in the task. Keep user-specific paths out of shared project files.
 
-## [Response presentation](../COMMUNICATION.md)
+## Response presentation
 
 Use readable text labels where Markdown or emoji are unavailable. Preserve exact machine-readable formats and omit unsupported telemetry.

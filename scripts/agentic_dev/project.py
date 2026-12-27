@@ -10,7 +10,6 @@ from .display import redact
 from .installs import summary
 from .reflect import sessions
 from .repository import git, project
-from .routes import route_gap
 from .transcript import PARSERS, loads
 
 
@@ -268,20 +267,15 @@ def verification(root):
 
 
 def session(root):
-    """The route of the newest recorded session for this project, with the stages it loaded and those it did not."""
+    """The skills the newest recorded session for this project loaded."""
     try:
         listed = sessions(root.resolve(), Path.cwd().resolve())
         if not listed:
             return {}
         _, harness, path = listed[0]
         with path.open(errors='replace') as lines:
-            events = PARSERS[harness](lines)
-        route = route_gap(events)[0]
-        if not route:
-            return {}
-        loaded = list(dict.fromkeys(name for event in events for name in loads(event)))
-        return dict(route=' → '.join(route), loaded=[name for name in route if name in loaded],
-                    not_loaded=[name for name in route if name not in loaded] or 'none')
+            loaded = list(dict.fromkeys(name for event in PARSERS[harness](lines) for name in loads(event)))
+        return dict(loaded=loaded) if loaded else {}
     except Exception:
         return {}  # A session file the reader cannot follow leaves the report without this part.
 

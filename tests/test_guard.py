@@ -163,7 +163,7 @@ class GuardRules(unittest.TestCase):
             "git commit -m \"$(cat <<EOF\nit's\nEOF\n)\"\nrm -rf ~": 'remove-tree',
             "gh pr create --title t --body \"$(cat <<'EOF'\n- doesn't break\nEOF\n)\" && git branch -D old": 'branch-delete',
             'cd ~ && rm -rf Development': 'remove-tree',
-            'cd .. && rm -rf skills': 'remove-tree',
+            f'cd .. && rm -rf {ROOT.name}': 'remove-tree',
             'cd / && rm -rf home': 'remove-tree',
             'pushd ~; rm -rf Documents': 'remove-tree',
             'D=build; cd ~; rm -rf $D': 'remove-tree',
@@ -394,7 +394,7 @@ class GuardCommand(unittest.TestCase):
         both = json.loads(settings.read_text())['hooks']
         self.assertEqual(len(both['Stop']), 2)
         self.assertNotIn('matcher', both['Stop'][1])
-        self.assertIn('route_check: installed', self.run_cli('guard', 'status').stdout)
+        self.assertIn('reflect_hint: installed', self.run_cli('guard', 'status').stdout)
         self.run_cli('guard', 'remove')
         self.assertEqual(json.loads(settings.read_text()), dict(hooks=dict(PreToolUse=others, Stop=stop)))
 
@@ -404,7 +404,7 @@ class GuardCommand(unittest.TestCase):
         entry = dict(matcher='*', hooks=[dict(type='command', command='/x/agentic guard hook')])
         settings.write_text(json.dumps(dict(hooks=dict(Stop=[entry]))))
         status = self.run_cli('guard', 'status').stdout
-        self.assertIn('route_check: installed', status)
+        self.assertIn('reflect_hint: installed', status)
         self.assertIn('guard install', status)
         self.run_cli('guard', 'install')
         self.assertEqual(len(json.loads(settings.read_text())['hooks']['Stop']), 1)
@@ -418,7 +418,7 @@ class GuardCommand(unittest.TestCase):
         settings.write_text(json.dumps(dict(hooks=dict(PreToolUse=[dict(matcher='Bash', hooks=[dict(type='command',
                                                                                                    command=command)])]))))
         status = self.run_cli('guard', 'status').stdout
-        self.assertIn('route_check: not installed', status)
+        self.assertIn('reflect_hint: not installed', status)
         self.assertIn('guard install', status)
         self.run_cli('guard', 'install')
         data = json.loads(settings.read_text())['hooks']

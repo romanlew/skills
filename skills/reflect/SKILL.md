@@ -23,18 +23,12 @@ Use only the current conversation, authorized summaries and redacted excerpts th
    - **Memory.** For a personal preference or a lesson that spans projects, where a long-term memory is connected and may be written.
    - **Nothing.** Say why.
 5. **Present and wait.** List Accepted findings with the observation, its place in the session, the proposed change and the destination. List Rejected candidates with a reason each. Put ideas that need building under Backlog. Three good findings are better than ten. Then wait for approval.
-6. **Apply only what was approved.** Make each approved edit through the workflow that owns it, for example implement for a check. A new check counts once it has failed on the mistake it is for and passed on a correct case. Reproduce the behavior with synthetic inputs. Changes to hooks, CI or guard settings need explicit approval for that action and target. A change to startup instructions or a route needs the behavior check the project uses for such changes. Committing and publishing need their own permission.
-
-## Optional delegation
-
-Give an authorized reader only redacted observations and the criteria from step 3. Keep session files private. Check returned findings against the same evidence. Without a reader, do this yourself.
+6. **Apply only what was approved.** Make each approved edit where it belongs, such as a test, a hook, an instruction file or a skill. A new check counts once it has failed on the mistake it is for and passed on a correct case. Reproduce the behavior with synthetic inputs. Changes to hooks, CI or guard settings need explicit approval for that action and target. A change to startup instructions needs the behavior check the project uses for such changes. Committing and publishing need their own permission.
 
 ## Verification
 
 Every accepted finding points at a place in the session and names a destination you have read. No finding repeats what the destination already says. The reply holds no credential or personal value. Nothing was edited or saved before approval. Word each proposed change to a skill, an instruction or a check to the project's style guide or, where it has none, the writing standard. Say what the audit could not cover, such as a missing transcript, a second session or a harness whose format is unsupported.
 
 ## Output
-
-Use 🔍 Findings for Accepted, Rejected and Backlog and ❓ Decisions for the approval you need. Respect the requested format. Omit decoration for short answers or plain text.
 
 Lead with the number of accepted findings and the session they come from. Use a table for Accepted with the columns observation, evidence, change and destination. Keep Rejected and Backlog as short lists.

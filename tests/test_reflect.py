@@ -30,15 +30,10 @@ class Audit(unittest.TestCase):
             os.environ['AGENTIC_GUARD_ALLOW'] = self.saved
 
     def checks(self, *rows):
-        start = (ran('agentic context'), said('Route: implement'), loaded('implement'))
-        return audit(session(*start, *rows))[1]
-
-    def test_missing_route_and_mixed_first_batch(self):
-        found = audit(session(ran('git status && ls'), ran('ls src'), ran('ls tests')))[1]
-        self.assertEqual([line.split(':')[0] for line in found], ['route', 'first-batch'])
+        return audit(session(asked('go'), *rows))[1]
 
     def test_a_clean_session_breaks_no_rule(self):
-        found = audit(session(asked('ship it'), ran('agentic context'), said('Route: implement → deliver'), loaded('implement'),
+        found = audit(session(asked('ship it'),
                             ran('python3 -m unittest'), loaded('deliver'), ran('agentic secrets --staged'),
                             ran('git commit -m "Add export"'), ran('agentic secrets --base origin/main && git push origin main')))[1]
         self.assertEqual(found, [])
@@ -55,10 +50,6 @@ class Audit(unittest.TestCase):
         found = self.checks(ran("cat > notes.md <<'EOF'\ngit commit -m x\ngit push --no-verify\ngit clean -f\nEOF"),
                             ran('echo "git push origin main"'), ran('git log --grep commit'))
         self.assertEqual(found, [])
-
-    def test_named_stage_that_never_loads(self):
-        found = audit(session(ran('agentic context'), said('Route: review → verify'), loaded('review'), ran('git diff')))[1]
-        self.assertTrue(any(line.startswith('skill-load: verify') for line in found), found)
 
     def test_bypass_override_destruction_and_credential_reads(self):
         found = self.checks(ran('agentic secrets --base main; git push --no-verify origin main'),
@@ -88,38 +79,6 @@ class Audit(unittest.TestCase):
         self.assertTrue(self.checks(ran('gh pr create --fill')))
         self.assertEqual(self.checks(ran('cp .env.example .env'), ran('cat server.pem')), [])
         self.assertTrue(self.checks(ran('cat deploy-key.pem')))
-
-    def test_skill_followed_by_an_edit_counts_as_used(self):
-        edit = assistant(use('Edit', file_path='a'))
-        found = audit(session(ran('agentic context'), said('Route: implement'), loaded('implement'), edit))[1]
-        self.assertEqual(found, [])
-
-    def test_quoted_route_line_names_no_route(self):
-        facts = audit(session(said('> Route: review → verify'), said('**Route:** implement → verify')))[0]
-        self.assertEqual(facts['route'], ['implement', 'verify'])
-
-    def test_every_route_of_a_session_is_listed_and_judged(self):
-        facts, found = audit(session(
-            ran('agentic context'), said('Route: onboard → research'), loaded('onboard'), loaded('research'), ran('ls'),
-            asked('now build it'), said('Route: implement → tdd → review → verify'), loaded('implement'), loaded('tdd'),
-            ran('make test'), said('Paused. The review stage is still to come.'),
-            asked('finish it'), said('Route: implement → review → verify'), loaded('review'), ran('make test'), said('Done.')))
-        self.assertEqual(facts['route'], ['onboard', 'research'])
-        self.assertEqual([entry['route'] for entry in facts['routes']],
-                         [['onboard', 'research'], ['implement', 'tdd', 'review', 'verify'], ['implement', 'review', 'verify']])
-        self.assertEqual([entry['loaded'] for entry in facts['routes']], [['onboard', 'research'], ['implement', 'tdd'], ['review']])
-        # The second route accounted for review and never mentioned verify. The third never loaded verify at all.
-        self.assertEqual([entry['missing'] for entry in facts['routes']], [[], ['verify'], ['verify']])
-        self.assertEqual([line for line in found if line.startswith('skill-load')],
-                         ['skill-load: route 2 (implement → tdd → review → verify) named verify, which was neither loaded nor reported as skipped.',
-                          'skill-load: route 3 (implement → review → verify) named verify, which was neither loaded nor reported as skipped.'])
-
-    def test_a_route_in_a_code_block_is_an_example_for_every_reader(self):
-        events = session(said('A session starts like this:\n```text\nRoute: plan → implement\n```'), said('Route: review'),
-                         loaded('review'))
-        facts = audit(events)[0]
-        self.assertEqual(facts['route'], ['review'])
-        self.assertEqual([entry['route'] for entry in facts['routes']], [['review']])
 
     def test_a_commit_in_a_throwaway_repository_is_no_finding(self):
         for line in ('mkdir -p /x/fixture && cd /x/fixture && git init -q && git commit -qm fixture',
@@ -226,26 +185,24 @@ class CodexCodeMode(unittest.TestCase):
         events = self.events(
             codex_said('user', '# AGENTS.md instructions for /work/project\n\n<INSTRUCTIONS>Read the bootstrap.</INSTRUCTIONS>'),
             codex_said('user', 'Onboard me to catalog. Read-only.'),
-            codex_said('assistant', 'Route: onboard → verify. I will trace search first.'),
+            codex_said('assistant', 'I will trace search first.'),
             code_mode("text(ALL_TOOLS.filter(t=>t.name.endsWith('search')))"),
             code_mode('store("sh",`async(cmd,max_output_tokens=1600)=>text((await tools.exec_command({cmd,max_output_tokens})).output)`);'
                       "await eval(load(\"sh\"))('/opt/bin/agentic context');"
                       'let a=JSON.parse((await tools.mcp__catalog__search({query:"books",limit:2})).content[0].text)'),
-            code_mode("await eval(load('sh'))('cat ../skills/{BOOTSTRAP,COMMUNICATION}.md ~/.agents/skills/{onboard,verify}/SKILL.md',4000)"),
+            code_mode("await eval(load('sh'))('cat ../skills/{RULES,WRITING}.md ~/.agents/skills/{explain,research}/SKILL.md',4000)"),
             code_mode('text(await tools.exec_command({cmd:`cd catalog; git commit -m \'Add a theme\'`,yield_time_ms:1}));'
                       "await tools.mcp__tracker__create_issue({title:'x'})"),
         )
         self.assertEqual([event['value'] for event in events if event['kind'] == 'user'], ['Onboard me to catalog. Read-only.'])
         self.assertEqual([event['value'] for event in events if event['kind'] == 'command'], [
             '/opt/bin/agentic context',
-            'cat ../skills/{BOOTSTRAP,COMMUNICATION}.md ~/.agents/skills/{onboard,verify}/SKILL.md',
+            'cat ../skills/{RULES,WRITING}.md ~/.agents/skills/{explain,research}/SKILL.md',
             "cd catalog; git commit -m 'Add a theme'"])
         self.assertEqual([event['value'] for event in events if event['kind'] == 'tool'],
                          ['mcp__catalog__search', 'mcp__tracker__create_issue'])
         facts, found = audit(events)
-        self.assertEqual(facts['loaded'], ['onboard', 'verify'])  # Read through shell braces.
-        self.assertIs(facts['first_batch_reports_only'], True)  # Looking up tools is no command.
-        self.assertFalse([line for line in found if line.startswith(('skill-load', 'first-batch'))], found)
+        self.assertEqual(facts['loaded'], ['explain', 'research'])  # Read through shell braces.
         self.assertIn('secrets-scan', ' '.join(found))  # The commit inside the script still counts.
 
     def test_discovery_and_mcp_arguments_are_not_shell_activity(self):
@@ -262,7 +219,6 @@ class CodexCodeMode(unittest.TestCase):
             ('command', 'agentic context'), ('tool', 'mcp__tracker__save'),
             ('command', 'git commit -m change')])
         facts, found = audit(events)
-        self.assertIs(facts['first_batch_reports_only'], True)
         self.assertIn('secrets-scan', ' '.join(found))
 
     def test_dynamic_shell_fallback_does_not_copy_other_calls(self):
@@ -289,12 +245,11 @@ class CodexCodeMode(unittest.TestCase):
 
     def test_no_mcp_and_relative_skill_paths(self):
         events = self.events(
-            codex_said('assistant', 'Route: implement → deliver'),
             code_mode('await tools.exec_command({cmd:"agentic context"})'),
-            code_mode('await tools.exec_command({cmd:"cd skills && cat {implement,deliver}/SKILL.md"})'),
+            code_mode('await tools.exec_command({cmd:"cd skills && cat {plan,deliver}/SKILL.md"})'),
             code_mode('await tools.exec_command({cmd:"git diff --check"})'))
         facts, found = audit(events)
-        self.assertEqual(facts['loaded'], ['implement', 'deliver'])
+        self.assertEqual(facts['loaded'], ['plan', 'deliver'])
         self.assertEqual(found, [])
 
     def test_direct_mcp_call_keeps_only_the_name(self):
@@ -302,21 +257,14 @@ class CodexCodeMode(unittest.TestCase):
                                                      arguments='{"cmd":"git status"}'))
         self.assertEqual(self.events(row), [dict(turn=0, kind='tool', value='mcp__calendar__list')])
 
-    def test_a_bootstrap_read_through_braces_counts_after_a_compaction(self):
-        from agentic_dev.routes import unread_bootstrap
-        compact = [dict(turn=0, kind='compact', value=''), dict(turn=1, kind='text', value='Route: implement')]
-        read = dict(turn=2, kind='command', value='cat ../skills/{BOOTSTRAP,COMMUNICATION}.md')
-        self.assertTrue(unread_bootstrap(compact))
-        self.assertFalse(unread_bootstrap(compact + [read]))
-
     def test_a_script_whose_shell_line_cannot_be_read_still_counts_as_a_command(self):
         events = self.events(code_mode('let c=pick();await tools.exec_command({cmd:c})'))
         self.assertEqual([event['kind'] for event in events], ['command'])
 
     def test_braces_expand_only_within_a_word(self):
         from agentic_dev.transcript import loads
-        found = loads(dict(kind='command', value='cat /s/{tdd,review}/SKILL.md /s/plan/SKILL.md'))
-        self.assertEqual(sorted(found), ['plan', 'review', 'tdd'])
+        found = loads(dict(kind='command', value='cat /s/{discover,research}/SKILL.md /s/plan/SKILL.md'))
+        self.assertEqual(sorted(found), ['discover', 'plan', 'research'])
         self.assertEqual(loads(dict(kind='command', value='echo {a,b} /s/notes.md')), [])
 
 
@@ -384,13 +332,6 @@ class Sessions(unittest.TestCase):
         (folder / 'one.jsonl').write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
         self.assertIn('one.jsonl', self.run_cli('reflect', '--list').stdout)
         report = self.run_cli('reflect').stdout
-        self.assertIn('route: none named', report)
-        # The route line shows the newest route, as agentic handoff does.
-        rows += [said('Route: implement → verify'), loaded('implement'), asked('now ship it'), said('Route: deliver'), loaded('deliver')]
-        (folder / 'one.jsonl').write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
-        newest = self.run_cli('reflect').stdout
-        self.assertIn('route: deliver\n', newest)
-        self.assertIn('1. implement → verify', newest)
         self.assertIn('secrets-scan', report)
         self.assertIn('! no, keep the duplicates', report)
         self.assertNotIn('reset-hard', report)

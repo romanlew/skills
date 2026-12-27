@@ -45,7 +45,7 @@ class AgenticTests(unittest.TestCase):
 
     def test_inventory(self):
         items = self.report('skills', 'list')['skills']
-        self.assertEqual([s['name'] for s in items][:2], ['onboard', 'explain'])
+        self.assertEqual([s['name'] for s in items][:2], ['explain', 'evaluate'])
         self.assertIn('references/decisions.md', self.run_cli('skills', 'references', 'architect'))
         self.assertIn('# Objective', self.run_cli('skills', 'show', 'plan'))
         self.assertIn('valid', self.run_cli('skills', 'validate'))
@@ -59,9 +59,9 @@ class AgenticTests(unittest.TestCase):
         self.cli = self.root / 'scripts/agentic'
         shutil.rmtree(self.root / 'skills/plan')
         (self.root / 'skills/extra').mkdir()
-        (self.root / 'skills/tdd/references/test-design.md').unlink()
+        (self.root / 'skills/architect/references/decisions.md').unlink()
         errors = self.run_cli('skills', 'validate', code=1)
-        for word in ('plan', 'extra', 'test-design.md'):
+        for word in ('plan', 'extra', 'decisions.md'):
             self.assertIn(word, errors)
 
     def test_validate_names_a_wrong_header_and_a_reference_outside_the_package(self):
@@ -71,11 +71,11 @@ class AgenticTests(unittest.TestCase):
         self.cli = self.root / 'scripts/agentic'
         page = self.root / 'skills/plan/SKILL.md'
         page.write_text(page.read_text().replace('name: plan', 'name: planner', 1))
-        guide = self.root / 'skills/tdd/SKILL.md'
-        guide.write_text(guide.read_text() + '\nSee [the stack](../../BOOTSTRAP.md) and [the web](https://example.com).\n')
+        guide = self.root / 'skills/explain/SKILL.md'
+        guide.write_text(guide.read_text() + '\nSee [the stack](../../RULES.md) and [the web](https://example.com).\n')
         errors = self.run_cli('skills', 'validate', code=1)
         self.assertIn('plan: expected matching name and single-line description', errors)
-        self.assertIn('tdd/SKILL.md: invalid reference ../../BOOTSTRAP.md', errors)
+        self.assertIn('explain/SKILL.md: invalid reference ../../RULES.md', errors)
         self.assertNotIn('example.com', errors)
 
     def test_budget(self):
@@ -202,15 +202,14 @@ class AgenticTests(unittest.TestCase):
     def test_checks_outside_a_repository_record_nothing(self):
         self.assertNotIn('recorded', self.report('checks', '--', sys.executable, '-c', 'print(1)'))
 
-    def test_handoff_names_the_stages_a_session_did_not_load(self):
+    def test_handoff_names_the_skills_a_session_loaded(self):
         self.repo()
         folder = Path(self.env['HOME'], '.claude', 'projects', re.sub(r'[^A-Za-z0-9]', '-', str(self.root)))
         folder.mkdir(parents=True)
-        rows = [dict(type='assistant', cwd=str(self.root), message=dict(id='a', content=[dict(type='text', text='Route: implement → verify')])),
-                dict(type='assistant', cwd=str(self.root), message=dict(id='b', content=[dict(type='tool_use', name='Skill', input=dict(skill='implement'))]))]
+        rows = [dict(type='assistant', cwd=str(self.root), message=dict(id='b', content=[dict(type='tool_use', name='Skill', input=dict(skill='research'))]))]
         (folder / 'one.jsonl').write_text('\n'.join(json.dumps(row) for row in rows) + '\n')
         report = self.report('handoff')
-        self.assertEqual((report['route'], report['loaded'], report['not_loaded']), ('implement → verify', ['implement'], ['verify']))
+        self.assertEqual(report['loaded'], ['research'])
 
     def test_doctor_warns_about_a_placeholder_git_identity(self):
         real = dict(self.env, GIT_AUTHOR_NAME='Test Person', GIT_AUTHOR_EMAIL='test.person@company.dev')
@@ -222,7 +221,7 @@ class AgenticTests(unittest.TestCase):
 
     def test_doctor_reports_the_size_of_text_every_session_reads(self):
         report = self.report('doctor')
-        self.assertTrue(report['always_read'][0].startswith('BOOTSTRAP.md: '))
+        self.assertTrue(report['always_read'][0].startswith('RULES.md: '))
         self.assertIn('skill descriptions', report['always_read'][-1])
 
     def test_handoff_scope(self):
@@ -267,15 +266,15 @@ class AgenticTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, Path(info['log']).parent)
         self.assertEqual(info['exit'], 127)
 
-    def test_doctor_requires_communication_policy(self):
+    def test_doctor_requires_the_working_rules(self):
         for name in ['scripts', 'skills', 'agents']:
             shutil.copytree(ROOT / name, self.root / name)
-        for name in ['skills.txt', 'BOOTSTRAP.md', 'WRITING.md', 'DELEGATION.md', 'config/delegation.yaml']:
+        for name in ['skills.txt', 'WRITING.md', 'DELEGATION.md', 'config/delegation.yaml']:
             (self.root / name).parent.mkdir(exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
         self.cli = self.root / 'scripts/agentic'
-        self.assertIn('COMMUNICATION.md', self.run_cli('doctor', code=1))
-        shutil.copy(ROOT / 'COMMUNICATION.md', self.root)
+        self.assertIn('RULES.md', self.run_cli('doctor', code=1))
+        shutil.copy(ROOT / 'RULES.md', self.root)
         self.assertEqual(self.report('doctor', code=1)['errors'],
                          ['Missing config/models.yaml, so agentic resolve cannot run'])
         shutil.copy(ROOT / 'config/models.yaml', self.root / 'config')

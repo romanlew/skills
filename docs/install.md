@@ -30,7 +30,7 @@ Set `AGENTIC_DEV_DIR` to an absolute path to keep the shared rules elsewhere, an
 
 ## Only the skills
 
-The [skills.sh CLI](https://skills.sh/docs/cli) installs skills directly from GitHub. You can use them by name. The [reply](../COMMUNICATION.md), [writing](../WRITING.md) and [workflow](../BOOTSTRAP.md) rules are not included. To try only `discover` in a Claude Code project, run this command in the project directory.
+The [skills.sh CLI](https://skills.sh/docs/cli) installs skills directly from GitHub. You can use them by name. The [working rules](../RULES.md) are not included. They made the larger difference in our [trials](../tests/trials/README.md#what-the-stack-is-worth), so prefer the entire stack. To try only `discover` in a Claude Code project, run this command in the project directory.
 
 ```sh
 npx skills add romanlew/skills --agent claude-code --skill discover
@@ -59,7 +59,7 @@ From a checkout, the installer asks you to make the following choices.
 | Setup | What changes |
 |---|---|
 | 1 (default) | Copies the skills and links the `agentic` CLI for your user account. |
-| 2 | Adds the shared workflow to setup 1. Your agent gets instructions to [choose and combine skills](../BOOTSTRAP.md#choose-the-workflow) based on your request. |
+| 2 | Adds the [working rules](../RULES.md) to setup 1. Your agent reads them at the start of every session. |
 | 3 | Copies the skills only. Use this option to try individual skills or to skip Python. |
 
 **Setup 2 changes global instructions for all projects**, even if you chose to copy skills into one project. Choosing setup 1 or 3 later leaves those instructions in place.
@@ -87,7 +87,7 @@ The entire stack and setup 2 manage a block between `<!-- agentic-dev:start -->`
 
 Open a fresh session in your application and try this prompt. If you installed a single skill, ask where the agent loaded that skill instead.
 
-> Use onboard to trace one feature to its tests. Tell me where you loaded the skill from. Leave the project unchanged.
+> Use explain to trace one feature to its tests. Tell me where you loaded the skill from. Leave the project unchanged.
 
 Check that the path matches the directory you chose, especially if you have other skills with similar names.
 
@@ -95,12 +95,11 @@ Check that the path matches the directory you chose, especially if you have othe
 
 Open a fresh thread in your application project. Select the provider you installed for. With the entire stack or setup 2, describe your task directly.
 
-To try the shared workflow without changing global instructions, paste the following prompt. Replace the path with the checkout your agent can read. This also works without installing the skills.
+To try the working rules without changing global instructions, paste the following prompt. Replace the path with the checkout your agent can read. This also works without installing the skills.
 
 ```text
-Read BOOTSTRAP.md in /absolute/path/to/skills and follow this project's instructions.
-Load the skills needed for my request from that checkout.
-If you can't find a skill by name, read skills/<name>/SKILL.md there.
+Follow RULES.md in /absolute/path/to/skills and this project's instructions.
+If a skill fits my request, read skills/<name>/SKILL.md there.
 
 Trace one feature to its tests. Show me how to run the smallest useful check.
 Leave the project unchanged.
@@ -121,7 +120,7 @@ git -C skills pull --ff-only
 bash skills/install.sh
 ```
 
-Repeat the same agent, scope and setup choices. For existing user-level installations, you can run `agentic sync` after updating the checkout instead of rerunning the installer. It keeps replaced and retired skills in `agentic-dev-backup` beside each skills folder.
+Repeat the same agent, scope and setup choices. For existing user-level installations, you can run `agentic sync` after updating the checkout instead of rerunning the installer. It also moves skills the stack no longer has. A skill of your own with the same name stays. Both commands keep replaced and retired skills in `agentic-dev-backup` beside each skills folder.
 
 ## Uninstall
 
@@ -144,12 +143,12 @@ For a project install, review the changes in the [project skills folder](#where-
 
 ## Manual CLI installation
 
-To install a subset of skills, run the skills CLI from your application directory. Adjust `STACK` to your checkout path. This example lists the skills and installs review and verification for Codex.
+To install a subset of skills, run the skills CLI from your application directory. Adjust `STACK` to your checkout path. This example lists the skills and installs discover and deliver for Codex.
 
 ```sh
 STACK="$HOME/skills"
 npx -y skills@1.11.0 add "$STACK" --list
-npx -y skills@1.11.0 add "$STACK" -a codex --skill review verify --copy
+npx -y skills@1.11.0 add "$STACK" -a codex --skill discover deliver --copy
 ```
 
 ## Local CLI

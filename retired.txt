@@ -1,2 +1,10 @@
-# Skills this stack shipped once and removed since, one name per line.
-# `agentic sync` and `agentic uninstall` move an installed copy with one of these names to the backup folder.
+# Skills this stack shipped once and removed since: the name, then a fingerprint of each description it shipped with.
+# `agentic sync` and `agentic uninstall` move an installed copy to the backup folder when name and fingerprint match,
+# so a skill of your own with the same name stays. `agentic skills fingerprint <name>` prints the value before you remove a skill.
+debug d02498e99c9a 62757ff4c5f6 33da582a5032
+implement a407f20cd585
+onboard e3667bb24809 aba1e9a02787
+refactor fe60fc9ef004 46a4948d36d7 ebd5aa2c8e9b
+review 3ce29c7703b3
+tdd ee9576e99ab7
+verify 1c0dc437176b

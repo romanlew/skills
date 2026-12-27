@@ -56,6 +56,6 @@ After a change, repeat the same checks. Compare scores side by side only when th
 
 You should be able to trace the first priority to an observation and repeat the check after a change. If evidence is missing, the result names the next observation needed. Keeping the current behavior is a valid outcome.
 
-Use [discover](discover.md) to settle open choices, [beautify](beautify.md) to redesign an interface or [verify](verify.md) to check a fixed requirement. Each is a separate task.
+Use [discover](discover.md) to settle open choices, or [beautify](beautify.md) to redesign an interface. To check a fixed requirement, ask for it directly. Each is a separate task.
 
-**[Response format](../COMMUNICATION.md).** Use 🔍 Findings for the observed results and 💡 Recommendation for the priorities and checks. Keep short answers plain.
+**[Response format](../RULES.md#replies).** Use 🔍 Findings for the observed results and 💡 Recommendation for the priorities and checks. Keep short answers plain.

@@ -72,7 +72,7 @@ def main():
         return p
 
     p = command('skills', skills, 'inspect the source checkout')
-    p.add_argument('action', choices=['list', 'show', 'references', 'validate'])
+    p.add_argument('action', choices=['list', 'show', 'references', 'validate', 'fingerprint'])
     p.add_argument('name', nargs='?')
     p.set_defaults(max_chars=8000)  # The inventory is the answer here, so a cut list would hide skills.
     command('doctor', doctor, 'inspect local capabilities')
@@ -141,7 +141,7 @@ def main():
     args.cli = {name: set(sub._option_string_actions) for name, sub in commands.choices.items()}
     if args.max_chars < 128:
         parser.error('minimum output budget is 128 characters')
-    if args.handler == skills and bool(args.name) != (args.action in ('show', 'references')):
+    if args.handler == skills and bool(args.name) != (args.action in ('show', 'references', 'fingerprint')):
         parser.error('supply a name only for show or references')
     if args.handler == context and args.loaded:
         args.handler = loaded

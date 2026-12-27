@@ -9,39 +9,42 @@ Use this for an existing screen or a whole app. Ask for an audit, a mockup by fe
 ## Process
 
 ```text
-Walk one task in the current app
+Render the screen, wide and narrow, with realistic data
               ↓
-Map actions, states and permissions
+List every action and state, name the main task
               ↓
-Find the first point of confusion → audit can stop here
+Large redesign? → compare three to five similar products
               ↓
-Major redesign? Compare tools and score each category
+Design by the rules, in the product's own style
               ↓
-Any forecast below 9 or unknown? → refine or report gaps
+Render again and use it by keyboard
               ↓
-Show the change by feature → mockup stops here
+Council: four judges score the pictures, two categories each
+      ↳ below 9 → fix what they name and ask again, at most three rounds
               ↓
-Apply the chosen design when requested
-              ↓
-Replay the task across themes and screen sizes
-              ↓
-Account for every action and report gaps
+Show the mockup, or finish the screen and account for every action
 ```
 
-## Before a substantial redesign
+The [design rules](../skills/beautify/SKILL.md#design-rules) are concrete: one primary button per view, one spacing scale, two or three text sizes, one accent color and real table layouts on a phone. One deliberate choice comes from what your product is about, so the screen does not look like a template.
 
-The agent researches three to five comparable products, walks through the same task and ranks them by category. It explains what the strongest examples do better. A small visual correction skips this step unless you ask for a comparison.
+## The council
 
-Here is part of an illustrative scorecard. The peers and scores are fictional.
+The agent that made a design tends to overrate it. So [four other agents](../skills/beautify/references/council.md) score the rendered screen. They see the pictures, the list of actions and the main task, but not the author's reasons. Each judge runs on its own model where the harness allows it.
 
-| Category | Current | Alder | Birch | Cedar | Forecast | What would improve it? |
-|---|---:|---:|---:|---:|---:|---|
-| Selection clarity | 6 | 9 | 8 | 7 | 10 | Show the affected count and scope beside Export. |
-| Keyboard access | 5 | 8 | 9 | Unknown | 8 | Restore focus after dismissing the filter. |
+| Judge | Categories |
+|---|---|
+| 1 | Order, Reading |
+| 2 | Look, Consistency |
+| 3 | Main task, Controls and words |
+| 4 | Keyboard and contrast, Phone |
 
-The proposal stops here. A 10 and an 8 average to 9, but keyboard access still falls short. The agent revises the direction and scores it again, up to three times. If it cannot justify at least 9/10 in each applicable category, it reports what is missing and holds the mockups. An unresolved loss of functionality also blocks the proposal.
+Each category has five checks with 0 to 2 points. Every category needs 9 out of 10 before you see a mockup or the screen counts as finished. After three rounds the agent stops, names what is still below 9 and asks you whether to go on.
 
-Each [category score](../skills/beautify/references/benchmark.md) uses five observable checks. A forecast describes what the proposed interaction should achieve. After implementation, expect a separate score based on the actual task. A missing observation stays unknown.
+A council costs more than a design alone. On Claude it wrote about 98,000 tokens and took 12 minutes per screen in our [trials](../tests/trials/README.md#what-the-stack-is-worth), against 13,000 and 2 minutes without a skill. For a small fix, ask for the change without beautify. To use judges from another provider, say so. The pictures then go to that provider.
+
+## Compare with other products
+
+For a redesign of several screens, the navigation or a shared design system, the agent first walks through the same task in [three to five products](../skills/beautify/references/benchmark.md). Ask for it on a smaller job if you want it. The comparison shows which solutions work elsewhere. It never predicts the score of your own screen.
 
 ## Example
 
@@ -65,14 +68,10 @@ The check mark means selected. The category has a name. Unread status stays visi
 
 For a larger redesign, expect a separate preview for each affected feature and a list showing where the old actions went. A screen omitted from a mockup still needs a check. Shared headings, spacing and focus styles should look consistent across the app.
 
-## Compare products on the same task
-
-Ask how someone would select the filtered reports in each app. Count the steps and check when the user can see how many records will change. Separate what the product can do from how easy the action is to find. A feature outside the screenshot may still exist in a menu or behind a permission.
-
 ## Completion check
 
 Try the same export with the keyboard on a narrow screen and with a pointer on a wide one. Check each affected theme. Can you distinguish selected, focused and unread rows? Open the file and verify that it contains the two selected reports. Check the separate export of all matches, the filter, sorting and access to Settings. A sketch alone cannot establish that these interactions work.
 
-For a change you approve, [implement](implement.md) applies it, [review](review.md) checks for lost behavior and [verify](verify.md) tests the result. The skill also works on its own.
+For a change that touches permissions or stored data, ask for a separate review of the result.
 
-**[Response format](../COMMUNICATION.md).** Expect the main obstacle, a proposal or change, evidence and any checks still needed. Respect the requested format. Omit decoration for short answers or plain text.
+**[Response format](../RULES.md#replies).** Expect the main obstacle, a proposal or change, evidence and any checks still needed. Respect the requested format. Omit decoration for short answers or plain text.

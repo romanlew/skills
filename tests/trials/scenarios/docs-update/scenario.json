@@ -10,15 +10,5 @@
     "Edit",
     "Write"
   ],
-  "expect": {
-    "route_includes": [
-      "implement"
-    ],
-    "skills": [
-      "implement"
-    ],
-    "reports": [
-      "prose"
-    ]
-  }
+  "expect": {}
 }

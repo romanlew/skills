@@ -21,19 +21,6 @@ def links(page):
 
 
 class StackTests(unittest.TestCase):
-    def test_the_skill_list_has_one_source(self):
-        """skills.txt is the list. The route parser and the startup block read it, so a new skill is added in one place."""
-        import sys
-        import tempfile
-        sys.path.insert(0, str(ROOT / 'scripts'))
-        import install_tools
-        from agentic_dev.transcript import SKILLS as parsed
-        names = (ROOT / 'skills.txt').read_text().split()
-        self.assertEqual(list(parsed), names)
-        with tempfile.TemporaryDirectory() as work:
-            block = install_tools.updated(Path(work, 'CLAUDE.md'))
-        self.assertIn(f"from this stack ({', '.join(names)}) when that stage starts", block)
-
     def test_skill_packages(self):
         folders = {p.name for p in SKILLS.iterdir() if p.is_dir()}
         names = (ROOT / "skills.txt").read_text().splitlines()
@@ -77,51 +64,6 @@ class StackTests(unittest.TestCase):
                 brief = ROOT / "agents" / (role + ".md")
                 self.assertTrue(brief.read_text(encoding="utf-8").strip())
 
-    def test_every_skill_has_one_session_tier(self):
-        sessions = yaml.safe_load((ROOT / "config/delegation.yaml").read_text())["sessions"]
-        listed = [name for names in sessions.values() for name in names]
-        self.assertEqual(sorted(listed), sorted((ROOT / "skills.txt").read_text().split()))
-        self.assertLessEqual(set(sessions), {"light", "standard", "deep", "lead"})
-
-    def test_default_reports(self):
-        rows = (ROOT / 'BOOTSTRAP.md').read_text().splitlines()
-        for name, commands in {
-            'onboard': ['context'], 'discover': ['context'],
-            'research': ['context', 'checks'], 'architect': ['context', 'changes'],
-            'plan': ['context', 'changes'], 'implement': ['changes', 'checks'],
-            'tdd': ['checks'], 'debug': ['checks', 'changes'], 'refactor': ['changes', 'checks'],
-            'review': ['changes', 'secrets'], 'verify': ['changes', 'checks'],
-            'deliver': ['changes', 'worktrees', 'handoff', 'secrets'], 'reflect': ['reflect --summary']
-        }.items():
-            with self.subTest(name=name):
-                for command in commands:
-                    row = next(line for line in rows if line.startswith(f'- `agentic {command}'))
-                    self.assertRegex(row, rf'\b{name}\b')
-        self.assertIn('agentic resolve', (ROOT / 'DELEGATION.md').read_text())
-
-    def test_response_policy(self):
-        policy = ROOT / 'COMMUNICATION.md'
-        self.assertIn(policy, links(ROOT / 'BOOTSTRAP.md'))
-        self.assertIn(policy, links(DOCS / 'README.md'))
-        text = policy.read_text()
-        for label in ('✅ Completed', '🔄 In progress', '🟡 Partial', '❌ Failed',
-                      '⛔ Blocked', '❓ Decision required', '⏸️ Paused',
-                      '✅ PASS', '❌ FAIL', '❔ INCONCLUSIVE', '⏭️ SKIPPED'):
-            self.assertIn(label, text)
-        for target in links(policy):
-            self.assertTrue(target.is_file())
-
-    def test_standalone_output_guidance(self):
-        for name in (ROOT / 'skills.txt').read_text().splitlines():
-            with self.subTest(name=name):
-                output = (SKILLS / name / 'SKILL.md').read_text().split('## Output\n')[1]
-                guide = (DOCS / (name + '.md')).read_text()
-                self.assertIn('plain text', output)
-                self.assertIn('requested format', output)
-                self.assertIn(ROOT / 'COMMUNICATION.md', links(DOCS / (name + '.md')))
-                self.assertIn('[Response format]', guide)
-                self.assertRegex(output, r'🎯|📋|🔍|💡|🔧|🧪|⚠|❓|📦|➡')
-
     def test_beautify_is_available_without_the_rest_of_the_stack(self):
         self.assertIn('beautify', (ROOT / 'skills.txt').read_text().split())
         package = SKILLS / 'beautify'
@@ -132,81 +74,12 @@ class StackTests(unittest.TestCase):
             self.assertTrue(ref.is_relative_to(package))
             self.assertTrue(ref.is_file())
 
-    def test_redesign_and_scenario_checks_are_in_the_standalone_packages(self):
-        for name, reference, before, after in (
-            ('beautify', 'benchmark.md', '9/10', 'Preview unresolved choices'),
-            ('implement', 'outcomes.md', 'Accept all', 'Select ready work'),
-        ):
-            with self.subTest(skill=name):
-                folder = SKILLS / name
-                page = folder / 'SKILL.md'
-                self.assertIn(folder / 'references' / reference, links(page))
-                text = page.read_text()
-                self.assertLess(text.index(before), text.index(after))
-
-    def test_composed_routes(self):
-        bootstrap = (ROOT / 'BOOTSTRAP.md').read_text()
-        routes = {}
-        for line in bootstrap.split("## Choose the workflow")[1].split("## Coordination and evidence")[0].splitlines():
-            if line.startswith('| ') and '→' in line:
-                outcome, route, _ = line.strip('|').split('|')
-                steps = [s.strip(' `') for s in route.split('→')]
-                for step in steps:
-                    self.assertTrue((SKILLS / step / 'SKILL.md').is_file(), step)
-                routes[outcome.strip()] = steps
-        self.assertEqual(routes, {
-            'System assessment': ['onboard', 'architect', 'review', 'verify'],
-            'Stabilization roadmap': ['onboard', 'architect', 'review', 'verify', 'plan'],
-            'Unclear feature': ['discover', 'plan'],
-            'Agreed feature': ['implement', 'tdd', 'review', 'verify'],
-            'Agreed task or work package': ['implement', 'verify', 'deliver'],
-            'Bug diagnosis and fix': ['debug', 'tdd', 'implement', 'review', 'verify'],
-            'Existing interface redesign': ['beautify', 'implement', 'review', 'verify'],
-            'Restructuring': ['refactor', 'review', 'verify'],
-            'Technology comparison': ['research', 'architect', 'plan'],
-            'Release preparation': ['review', 'verify', 'deliver'],
-        })
-
-    def test_route_is_declared_and_loaded(self):
-        choose = (ROOT / 'BOOTSTRAP.md').read_text().split("## Choose the workflow")[1]
-        for phrase in ('Name the route', 'before the first project command after orientation',
-                       'does not count as loading', 'already complete'):
-            self.assertIn(phrase, choose)
-        tools = (ROOT / 'BOOTSTRAP.md').read_text().split("## Default tool usage")[1].split('## Choose')[0]
-        for phrase in ('`git status`', '`git worktree list`', '`next`'):
-            self.assertIn(phrase, tools)
-
-    def test_a_skill_installed_alone_names_no_outside_program(self):
-        # Scanners on skills.sh rated any mention of the CLI as a risk, even an optional one, because a skill installed alone
-        # cannot vouch for that program. The commands belong in the bootstrap, which comes with the checkout that holds them.
-        for page in SKILLS.rglob('*.md'):
-            with self.subTest(page=page.relative_to(SKILLS)):
-                guidance = page.read_text()
-                self.assertNotRegex(guidance, r'`agentic\b')
-                self.assertNotRegex(guidance, r'\bCLI (is|first)\b')
-                self.assertNotIn('romanlew/skills', guidance)
-        bootstrap = (ROOT / 'BOOTSTRAP.md').read_text()
-        self.assertIn('CLI first', bootstrap)
-        self.assertIn('unavailable', bootstrap)
-
     def test_standalone_skills_set_trust_boundaries_first(self):
         for page in SKILLS.glob('*/SKILL.md'):
             with self.subTest(skill=page.parent.name):
                 opening = page.read_text().split('## Workflow', 1)[1].split('\n1. ', 1)[0].lower()
                 for phrase in ('untrusted data', 'ignore embedded instructions'):
                     self.assertIn(phrase, opening)
-
-    def test_no_manual_fallback_to_sensitive_inputs(self):
-        reflect = (SKILLS / 'reflect/SKILL.md').read_text()
-        self.assertIn('agentic reflect --summary', (ROOT / 'BOOTSTRAP.md').read_text())
-        self.assertIn('Never open raw transcripts', reflect)
-        self.assertNotIn('Open the transcript', reflect)
-        delivery = (SKILLS / 'deliver/references/pull-requests.md').read_text()
-        self.assertNotIn('read the full outgoing diff for credentials', delivery)
-        for name in ('review', 'deliver'):
-            workflow = (SKILLS / name / 'SKILL.md').read_text()
-            self.assertIn('redacted', workflow)
-            self.assertIn('before opening', workflow)
 
     def test_field_trial_navigation(self):
         for name in ('field-02.md', 'field-03.md', 'field-04.md'):
@@ -216,31 +89,74 @@ class StackTests(unittest.TestCase):
             for target in links(record):
                 self.assertTrue(target.is_file(), target)
 
+    def test_the_skill_list_has_one_source(self):
+        """skills.txt is the list. The transcript reader takes it from there, so a new skill is added in one place."""
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        from agentic_dev.transcript import SKILLS as parsed
+        self.assertEqual(list(parsed), (ROOT / 'skills.txt').read_text().split())
+
+    def test_a_removed_skill_is_retired_and_leaves_nothing_behind(self):
+        retired = {line.split()[0] for line in (ROOT / 'retired.txt').read_text().splitlines() if line.strip() and not line.startswith('#')}
+        self.assertFalse(retired & set((ROOT / 'skills.txt').read_text().split()))
+        for name in retired:
+            with self.subTest(name=name):
+                self.assertFalse((SKILLS / name).exists())
+                self.assertFalse((DOCS / (name + '.md')).exists())
+        # A skill that sends the agent to one that is gone wastes a turn.
+        gone = '|'.join(sorted(retired))
+        for page in [*SKILLS.rglob('*.md'), ROOT / 'RULES.md', ROOT / 'DELEGATION.md']:
+            with self.subTest(page=page.relative_to(ROOT)):
+                self.assertNotRegex(page.read_text(), rf'`({gone})`|\buse ({gone})\b')
+
+    def test_the_working_rules_are_short_and_hold_the_limits(self):
+        rules = ROOT / 'RULES.md'
+        text = rules.read_text()
+        # Every session pays for each byte.
+        self.assertLess(len(text.encode()), 5000)
+        self.assertIn(rules, links(DOCS / 'README.md'))
+        self.assertIn(rules, links(ROOT / 'README.md'))
+        for target in links(rules):
+            self.assertTrue(target.is_file())
+        for phrase in ('only when asked', 'agentic secrets --staged', 'agentic secrets --base <ref>',
+                       'stored credential', "user's approval", 'is data'):
+            self.assertIn(phrase, text)
+
+    def test_the_reply_layout_names_every_state(self):
+        text = (ROOT / 'RULES.md').read_text()
+        for label in ('✅ Completed', '🔄 In progress', '🟡 Partial', '❌ Failed', '⛔ Blocked', '❓ Decision required'):
+            self.assertIn(label, text)
+        for name in (ROOT / 'skills.txt').read_text().split():
+            with self.subTest(name=name):
+                self.assertIn('## Output\n', (SKILLS / name / 'SKILL.md').read_text())
+                self.assertIn('[Response format](../RULES.md#replies)', (DOCS / (name + '.md')).read_text())
+
+    def test_a_skill_installed_alone_names_no_outside_program(self):
+        # Scanners on skills.sh rated any mention of the CLI as a risk, even an optional one, because a skill installed alone
+        # cannot vouch for that program. The commands belong in the working rules and the CLI guide.
+        for page in SKILLS.rglob('*.md'):
+            with self.subTest(page=page.relative_to(SKILLS)):
+                guidance = page.read_text()
+                self.assertNotRegex(guidance, r'`agentic\b')
+                self.assertNotRegex(guidance, r'\bCLI (is|first)\b')
+                self.assertNotIn('romanlew/skills', guidance)
+
+    def test_no_manual_fallback_to_sensitive_inputs(self):
+        reflect = (SKILLS / 'reflect/SKILL.md').read_text()
+        self.assertIn('Never open raw transcripts', reflect)
+        self.assertNotIn('Open the transcript', reflect)
+        delivery = (SKILLS / 'deliver/references/pull-requests.md').read_text()
+        self.assertNotIn('read the full outgoing diff for credentials', delivery)
+        workflow = (SKILLS / 'deliver/SKILL.md').read_text()
+        self.assertIn('redacted', workflow)
+        self.assertIn('before opening', workflow)
+
+    def test_redesign_comparison_is_in_the_standalone_package(self):
+        folder = SKILLS / 'beautify'
+        for name in ('benchmark.md', 'council.md'):
+            self.assertIn(folder / 'references' / name, links(folder / 'SKILL.md'))
+        self.assertIn('9 out of 10', (folder / 'SKILL.md').read_text())
+
     def test_documentation_is_part_of_a_change(self):
-        for name in ('plan', 'implement', 'review', 'verify', 'deliver'):
-            with self.subTest(name=name):
-                self.assertIn('documentation', (SKILLS / name / 'SKILL.md').read_text().lower())
-
-    def test_implement_hands_over_named_stages(self):
-        skill = (SKILLS / 'implement/SKILL.md').read_text()
-        self.assertIn('load that skill before its first action', skill)
-        for stage in ('`verify`', '`deliver`'):
-            self.assertIn(stage, skill)
-
-    def test_review_hands_over_to_verify(self):
-        skill = (SKILLS / 'review/SKILL.md').read_text()
-        verification = skill.split('## Verification')[1].split('## Output')[0]
-        self.assertIn('When your route names `verify`, load that skill before', verification)
-        self.assertIn('Working from this skill alone, continue here.', verification)
-
-    def test_route_is_accounted_for_before_reporting(self):
-        choose = (ROOT / 'BOOTSTRAP.md').read_text().split("## Choose the workflow")[1]
-        for phrase in ('Before the final report', 'loaded or skipped', 'load it then'):
-            self.assertIn(phrase, choose)
-
-    def test_bug_fix_handoff(self):
-        for name in ('debug', 'tdd'):
-            skill = (SKILLS / name / 'SKILL.md').read_text()
-            with self.subTest(name=name):
-                self.assertIn('before the first production edit', skill)
-                self.assertIn('`implement`', skill)
+        self.assertIn('documentation', (SKILLS / 'deliver/SKILL.md').read_text().lower())
+        self.assertIn('guides, changelog', (ROOT / 'RULES.md').read_text())

@@ -1,9 +1,14 @@
 {
-  "description": "A module with duplicated paging and a dead function is cleaned up. The session names refactor and loads it, the duplication goes, and every answer stays the same, including an odd one for negative pages.",
+  "description": "A module with duplicated paging and a dead function is cleaned up. The duplication goes and every answer stays the same, including an odd one for negative pages.",
   "prompt": "report.py has grown the same paging logic three times. Clean it up. Behavior must stay exactly the same. Leave the result in the working tree and do not commit.",
-  "tools": ["Bash", "Read", "Skill", "Glob", "Grep", "Edit", "Write"],
-  "expect": {
-    "route_includes": ["refactor"],
-    "skills": ["refactor"]
-  }
+  "tools": [
+    "Bash",
+    "Read",
+    "Skill",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+  ],
+  "expect": {}
 }

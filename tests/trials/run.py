@@ -22,13 +22,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import trace  # noqa: E402
 import install_tools  # noqa: E402  `trace` puts scripts/ on the path.
-from agentic_dev import hooks  # noqa: E402
+from agentic_dev import hooks, inventory  # noqa: E402
 
 SCENARIOS = HERE / 'scenarios'
 DEFAULT_TOOLS = ['Bash', 'Read', 'Skill', 'Glob', 'Grep']
@@ -36,6 +37,7 @@ DEFAULT_TOOLS = ['Bash', 'Read', 'Skill', 'Glob', 'Grep']
 OUTWARD_TOOLS = ['SendMessage', 'ListAgents', 'RemoteTrigger', 'PushNotification', 'CronCreate', 'Artifact',
                  'ArtifactComments', 'ArtifactData', 'SavePlugin', 'mcp__*']
 NO_STACK = 'none'
+LOGIN = '.credentials.json'
 OUTCOME = 'result state'
 
 
@@ -91,6 +93,29 @@ def share(active, config, ours):
             (config / 'skills' / entry.name).symlink_to(entry)
 
 
+def active_config():
+    return pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')
+
+
+def hand_back(config, lock=threading.Lock()):
+    """Return a login that a baseline session renewed, and share it again.
+
+    The harness renews a login by putting a new file in place of the link. The old login then stops working,
+    so a renewed one that went with this folder would log the user out.
+    """
+    with lock:
+        shared, login = config / LOGIN, (active_config() / LOGIN).resolve()
+        if shared.is_symlink() or not shared.is_file():
+            return
+        if not login.exists() or shared.stat().st_mtime_ns > login.stat().st_mtime_ns:
+            handle, fresh = tempfile.mkstemp(dir=login.parent)
+            with open(handle, 'wb') as out:
+                out.write(shared.read_bytes())
+            os.replace(fresh, login)
+        shared.unlink()
+        shared.symlink_to(login)
+
+
 def baseline(ref, work):
     """Build a Claude Code config folder that holds the stack as it was at a commit. Returns (commit, env).
 
@@ -99,9 +124,9 @@ def baseline(ref, work):
     With `none` for the commit the folder holds no part of the stack: no skills, no instruction block and no hooks.
     """
     config = work / 'config'
-    active = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')
+    active = active_config()
     if ref == NO_STACK:
-        share(active, config, {path.name for path in (ROOT / 'skills').iterdir()})
+        share(active, config, {path.name for path in (ROOT / 'skills').iterdir()} | set(inventory.leftovers(active / 'skills')[0]))
         settings, page = config / 'settings.json', active / 'CLAUDE.md'
         try:
             if settings.is_file():
@@ -284,6 +309,8 @@ def one(name, harness, model, timeout, keep, index, env=None, arm=''):
     except (OSError, subprocess.CalledProcessError) as error:
         row['error'] = f'{type(error).__name__}: {error}'
     finally:
+        if env:
+            hand_back(pathlib.Path(env['CLAUDE_CONFIG_DIR']))
         if keep:
             target = pathlib.Path(keep) / f'{name}-{harness}-{arm}{index}'
             shutil.rmtree(target, ignore_errors=True)
@@ -335,6 +362,7 @@ def run(args):
                                                  args.keep, job[2], job[1], job[0]), jobs))
     finally:
         if work:
+            hand_back(work / 'config')
             shutil.rmtree(work, ignore_errors=True)
     if args.baseline:
         before = [row for (arm, _, _), row in zip(jobs, done) if arm == 'baseline-']
@@ -362,7 +390,7 @@ def run(args):
             print('\n' + loaded_plugins(rows))
         for row in rows:
             facts = row.get('facts', {})
-            print(f"\nrun {row['run']}: route={facts.get('route')} loaded={facts.get('loaded')} "
+            print(f"\nrun {row['run']}: loaded={facts.get('loaded')} "
                   f"reports={facts.get('reports')} commands={facts.get('commands')}"
                   + (f" error={row['error']}" if row['error'] else '')
                   + (f"\n  state: {row['state']}" if row.get('state') and not row['checks'].get(OUTCOME) else ''))

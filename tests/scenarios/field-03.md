@@ -10,7 +10,7 @@ We ran the prompt for work package 1 (WP01) three times on the same private appl
 | Claude, same thread | Provider read a second config directory with no skills or startup instructions | Three correct branches in under two minutes with no stack. Found and snapshotted concurrent edits to the checkout before creating anything. |
 | Claude, fresh thread | Startup instructions and skills installed, no memory connection | Work already existed. Verified read-only and reported Partial. Ran `agentic context`, then native status and worktree inventories. No skill loaded. |
 
-Three causes explain the gaps. The installer wrote to one provider config directory while the harness used another. The agent planned its first command batch before reading the [bootstrap](../../BOOTSTRAP.md), so sequencing rules there arrived too late. No route covered a task without new behavior, and nothing made the route choice visible.
+Three causes explain the gaps. The installer wrote to one provider config directory while the harness used another. The agent planned its first command batch before reading the bootstrap, so sequencing rules there arrived too late. No route covered a task without new behavior, and nothing made the route choice visible.
 
 A second session edited the same checkout throughout. Check for concurrent sessions before any trial that depends on a fixed starting state.
 

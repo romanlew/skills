@@ -78,7 +78,7 @@ install_download() {
     target=$(readlink "$cli" || true)
     other=${target%/scripts/agentic}
     if [[ "$target" != "$root/scripts/agentic" ]]; then
-      [[ "$target" != "$other" && -f "$other/BOOTSTRAP.md" ]] || fail "$cli belongs to another program. Move it away, then retry. Nothing installed."
+      [[ "$target" != "$other" && ( -f "$other/RULES.md" || -f "$other/BOOTSTRAP.md" ) ]] || fail "$cli belongs to another program. Move it away, then retry. Nothing installed."
       fail "Agentic Dev is already installed from $other.
 To update it, pull the changes there and run: agentic sync
 To switch to this installer, run: agentic uninstall --apply
@@ -106,7 +106,7 @@ Nothing changed."
   mkdir "$work/all" "$work/keep"
   tar -xzf "$work/stack.tar.gz" -C "$work/all" || fail "The download is damaged. Retry. Nothing installed."
   # Only what an agent reads or runs. Tests and project files stay out.
-  for item in BOOTSTRAP.md COMMUNICATION.md DELEGATION.md WRITING.md GLOSSARY.md LICENSE skills.txt retired.txt install.sh skills agents adapters config scripts; do
+  for item in RULES.md DELEGATION.md WRITING.md GLOSSARY.md LICENSE skills.txt retired.txt install.sh skills agents adapters config scripts; do
     cp -R "$work"/all/*/"$item" "$work/keep/" || fail "The download lacks $item. Nothing installed."
   done
   printf '%s\n' "$repo" > "$work/keep/$mark"
@@ -144,7 +144,10 @@ except (OSError, ValueError) as error:
       fi
     done
   done
-  printf 'Replaced skills are kept in agentic-dev-backup beside the skills folder.\n\n'
+  python3 "$work/keep/scripts/install_tools.py" --retired "${dirs[@]}" | while IFS= read -r dest; do
+    printf '  Removes  %s\n' "$dest"
+  done
+  printf 'Replaced and removed skills are kept in agentic-dev-backup beside the skills folder.\n\n'
   read -r -u 3 -p 'Install? [y/N] ' answer
   case "$answer" in
     y|Y|yes|YES) ;;
@@ -179,15 +182,14 @@ except (OSError, ValueError) as error:
   printf 'Update: run the same command again. Remove: %s uninstall\n' "$cli"
 }
 
-if [[ -z "$script_dir" || ! -f "$script_dir/BOOTSTRAP.md" || ! -d "$script_dir/skills" ]]; then
+if [[ -z "$script_dir" || ! -f "$script_dir/RULES.md" || ! -d "$script_dir/skills" ]]; then
   install_download
   exit 0
 fi
 
 root=$script_dir
 printf 'Source: %s\n' "$root"
-[[ -f "$root/BOOTSTRAP.md" ]] || fail "Missing BOOTSTRAP.md. Check that the repository has a published branch."
-[[ -s "$root/COMMUNICATION.md" ]] || fail "Missing COMMUNICATION.md. Update the checkout at $root before installing."
+[[ -s "$root/RULES.md" ]] || fail "Missing RULES.md. Update the checkout at $root before installing."
 [[ -s "$root/skills.txt" ]] || fail "Missing skills.txt. Update the checkout at $root before installing."
 seen=' '
 while IFS= read -r skill || [[ -n "$skill" ]]; do
@@ -250,6 +252,21 @@ case "$setup" in
   3) ;;
   *) fail "Choose 1, 2 or 3. Nothing installed." ;;
 esac
+if python_ok; then
+  left=$(python3 "$root/scripts/install_tools.py" --retired "${dirs[@]}")
+  if [[ -n "$left" ]]; then
+    if [[ "$scope" == 2 && "$setup" != 3 ]]; then
+      printf 'Moves to agentic-dev-backup, because the stack no longer has them:\n%s\n' "$left"
+    else
+      printf 'The stack no longer has these skills. They stay until you remove them:\n%s\n' "$left"
+    fi
+  fi
+  if [[ "$setup" != 3 ]]; then
+    # An existing installation reads rules from this checkout, so it has to match it.
+    stale=$("$root/scripts/agentic" sync --dry-run --max-chars 20000 | grep -o '[^ ]*: would update instruction block' || true)
+    if [[ -n "$stale" ]]; then printf 'Also brings existing installations up to date:\n%s\n' "$stale"; fi
+  fi
+fi
 printf 'Matching skills may be replaced. Project installs also update skills-lock.json.\n'
 read -r -u 3 -p 'Continue? [y/N] ' answer
 case "$answer" in
@@ -261,11 +278,12 @@ verify_copies
 printf 'Skill files verified.\n'
 if [[ "$setup" != 3 ]]; then
   "${tools[@]}" --apply
+  "$cli" sync
   "$cli" doctor
   if [[ $(command -v agentic || true) != "$cli" ]]; then
     printf 'Use %s directly or prepend ~/.local/bin to your agent PATH.\n' "$cli"
   fi
 fi
-printf 'Start a fresh session. Shared workflow: %s/BOOTSTRAP.md\n' "$root"
+printf 'Start a fresh session. Working rules: %s/RULES.md\n' "$root"
 exit 0
 }

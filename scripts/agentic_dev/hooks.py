@@ -1,7 +1,7 @@
 """The Claude Code hook of this stack: its entry point, its registration and the checks it runs.
 
-Before a Bash call it asks the command guard and scans what a commit would record. At the end of a turn it checks the
-route, advises a model and hints at a reflection. After a compaction it prints a note that restores the standards.
+Before a Bash call it asks the command guard and scans what a commit would record. At the end of a turn it may
+hint at a reflection. After a compaction it names the skills to load again.
 """
 import calendar
 import json
@@ -17,7 +17,6 @@ import traceback
 from .guard import check, commands, folder, git_parts, given, message
 from .reflect import worth_reflecting
 from .repository import git
-from .routes import BOOTSTRAP, route_gap, unread_bootstrap
 from .transcript import claude_events, loads
 
 CLI = Path(__file__).resolve().parents[1] / 'agentic'
@@ -27,7 +26,6 @@ READ_ONLY = {'status', 'diff', 'log', 'show', 'rev-parse', 'branch', 'config', '
              'check-ignore', 'grep', 'version', 'help', 'var', 'ls-remote', 'ls-tree', 'name-rev', 'reflog', 'count-objects'}
 COMMIT_VALUE = {'--message', '--file', '--reuse-message', '--reedit-message', '--template', '--author', '--date',
                 '--fixup', '--squash', '--cleanup', '--trailer', '--pathspec-from-file'}
-STANDARD_LIMIT = 8500  # Leaves room for the note itself below the harness limit for hook output.
 ELSEWHERE = {'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'}
 
 
@@ -110,117 +108,7 @@ def stop_check(data):
     with open(path, errors='replace') as lines:
         record = lines.read()
     events = claude_events(record.splitlines())
-    last = data.get('last_assistant_message')
-    said = [text for text in (route_check(events, last if isinstance(last, str) else ''), model_advice(events, record),
-                              reflect_hint(events, record)) if text]
-    return ' '.join(said) or None
-
-
-def route_check(events, last=''):
-    """What the route of a session still owes: a stage never loaded, or the bootstrap unread after a compaction."""
-    route, missing = route_gap(events, last)
-    said = []
-    if missing:
-        said.append(f"this session named the route {' → '.join(route)} and never loaded {', '.join(missing)}. Load each of "
-                    'them now and apply it, or tell the user in one sentence that the stage is skipped or still to come.')
-    if unread_bootstrap(events):
-        said.append(f'this session named a route after a compaction and has not read {CLI.parents[1] / BOOTSTRAP} since. '
-                    'The summary dropped its rules. Read it now and check the route and the remaining stages against it.')
-    return 'Route check by agentic-dev: ' + ' Also, '.join(said) + ' Then finish.' if said else None
-
-
-ADVICE = 'Model advice by agentic-dev'
-
-
-def model_advice(events, record):
-    """One line for the user, once per route, when the newest route suits another model than the session runs."""
-    route = route_gap(events)[0]
-    current = session_model(record)
-    if not route or not current:
-        return None
-    named = ' → '.join(route)
-    said = f'{ADVICE}: the route {named} '
-    if said in record or json.dumps(said)[1:-1] in record:
-        return None  # The harness records what a hook said, so this route was advised already.
-    try:
-        parts = model_plan(route)
-    except Exception:
-        return None  # Without the configuration or PyYAML there is nothing to compare.
-    if not parts or (len(parts) == 1 and parts[0][0] == current):
-        return None
-    if len(parts) == 1:
-        plan = f'{label(parts[0][0])} throughout'
-    else:
-        plan = f"{label(parts[0][0])} for {' → '.join(parts[0][1])}" + ''.join(
-            f', then {label(model)} from {stages[0]} on' for model, stages in parts[1:])
-    return (f'{ADVICE}: the route {named} suits {plan}. This session runs {label(current)}. Add one line to your reply '
-            "that says so and that switching the model is the user's choice. Do not switch or delegate because of it. "
-            'Then finish.')
-
-
-def model_plan(route):
-    """[(model, stages)] for a route, from the session table of the delegation policy and the Claude tier models."""
-    sys.path.insert(0, str(CLI.parent))
-    import resolve  # Needs PyYAML. Reads config/local.yaml too, so personal tier models apply.
-    policy, providers = resolve.settings(CLI.parents[1])
-    tier_of = {stage: tier for tier, stages in (policy.get('sessions') or {}).items() for stage in stages}
-    tiers = [tier_of.get(stage) for stage in route]
-    if any(tier not in (None, 'standard') for tier in tiers):
-        # A standard stage, such as onboard before architect, follows its neighbour instead of asking for a third model.
-        tiers = [None if tier == 'standard' else tier for tier in tiers]
-        for index in list(range(1, len(tiers))) + list(range(len(tiers) - 2, -1, -1)):
-            neighbour = tiers[index - 1] if index and tiers[index - 1] else tiers[index + 1] if index + 1 < len(tiers) else None
-            tiers[index] = tiers[index] or neighbour
-        tiers[0] = tiers[0] or next((tier for tier in tiers if tier), None)
-    wanted = [providers.get('claude', {}).get(tier, {}).get('model') if tier else None for tier in tiers]
-    if not all(wanted):
-        return []
-    parts = []
-    for stage, model in zip(route, one_switch(wanted)):
-        if parts and parts[-1][0] == model:
-            parts[-1][1].append(stage)
-        else:
-            parts.append((model, [stage]))
-    return parts
-
-
-def one_switch(wanted):
-    """The models per stage with at most one switch, keeping as many stages on their own model as possible.
-
-    A switch costs a new prompt cache and the user's attention, so it counts as half a stage on the wrong model.
-    """
-    options = []
-    for cut in range(len(wanted) + 1):
-        for first in dict.fromkeys(wanted):
-            for second in dict.fromkeys(wanted):
-                if (cut in (0, len(wanted))) != (first == second):
-                    continue
-                models = [first] * cut + [second] * (len(wanted) - cut)
-                wrong = sum(1 for have, want in zip(models, wanted) if have != want)
-                options.append((wrong + (0.5 if first != second else 0), models))
-    return min(options, key=lambda option: option[0])[1]
-
-
-def session_model(record):
-    """The model of the newest reply in a session record, or None."""
-    for line in reversed(record.splitlines()):
-        if '"assistant"' not in line:
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        message = row.get('message') if isinstance(row, dict) else None
-        model = message.get('model') if isinstance(message, dict) and row.get('type') == 'assistant' else None
-        if isinstance(model, str) and model.startswith('claude-'):
-            return model
-    return None
-
-
-def label(model):
-    """claude-opus-5-6 reads as Opus 5.6."""
-    name, *version = model.removeprefix('claude-').split('-')
-    return f"{name.capitalize()} {'.'.join(version)}".strip()
+    return reflect_hint(events, record)
 
 
 def reflect_hint(events, record):
@@ -235,49 +123,24 @@ def reflect_hint(events, record):
 
 
 def compact_note(data):
-    """Claude Code SessionStart entry after a compaction. Returns text for the context: the summary drops what was read."""
-    root = CLI.parents[1]
-    route, loaded = None, []
+    """Claude Code SessionStart entry after a compaction. Names the skills whose text the summary dropped, or None."""
     path = data.get('transcript_path')
+    if not isinstance(path, str) or not os.path.isfile(path):
+        return None
     try:
-        if isinstance(path, str) and os.path.isfile(path):
-            with open(path, errors='replace') as lines:
-                events = claude_events(lines)
-            route = route_gap(events)[0]
-            loaded = list(dict.fromkeys(name for event in events for name in loads(event)))
+        with open(path, errors='replace') as lines:
+            loaded = list(dict.fromkeys(name for event in claude_events(lines) for name in loads(event)))
     except Exception:
-        pass  # The standing part of the note needs no session file.
-    lines = ['Note from agentic-dev after compaction. The summary replaced the standards and skills this session had read, '
-             'so their rules are gone from your context.']
-    try:
-        standard = (root / 'COMMUNICATION.md').read_text()
-    except OSError:
-        standard = ''
-    # The harness cuts hook output above 10,000 characters. A standard that fits is printed, so its rules are back
-    # without the agent having to act. One that does not fit is named for reading.
-    if standard and len(standard) <= STANDARD_LIMIT:
-        lines.append(f'The communication standard follows in full, from {root}/COMMUNICATION.md. It applies from your '
-                     'next reply on.')
-    else:
-        standard = ''
-        lines.append(f'Before your next reply, read {root}/COMMUNICATION.md again and follow it: for a substantial report '
-                     'an opening state line, numbered sections with one icon each and a horizontal rule between sections.')
-    lines.append(f'Read {root}/BOOTSTRAP.md again before you choose or continue a route. It is too long to print here.')
-    if route:
-        lines.append(f"This session named the route {' → '.join(route)}"
-                     + (f" and had loaded {', '.join(loaded)}" if loaded else '')
-                     + '. Load the skill of the stage you are in again before you continue it, and each later stage when it starts.')
-    else:
-        lines.append('For every bug, failed check or unexplained result, however easy it looks, and for other work beyond a '
-                     'simple answer, name the route and load the skill of each stage when it starts.')
-    return '\n'.join(lines) + (f'\n\n--- {root}/COMMUNICATION.md ---\n{standard}' if standard else '')
+        return None
+    return ('Note from agentic-dev after compaction. The summary dropped the text of the skills this session had loaded: '
+            f"{', '.join(loaded)}. Load one again before you continue its work.") if loaded else None
 
 
 def hook():
     """Claude Code hook entry: event JSON on stdin, exit 2 with the reason on stderr to block.
 
-    Before a Bash call it judges the command and scans what a commit would record. At the end of a turn it checks the route and hints at a reflection.
-    After a compaction it prints a note that restores the route and the standards.
+    Before a Bash call it judges the command and scans what a commit would record. At the end of a turn it may
+    hint at a reflection. After a compaction it names the skills to load again.
     """
     try:
         data = json.load(sys.stdin)
@@ -424,7 +287,7 @@ def guard(args):
                for event, matcher in events.items()}
     if args.action == 'status':
         state = dict(guard='installed' if present['PreToolUse'] else 'not installed',
-                     route_check='installed' if present['Stop'] else 'not installed',
+                     reflect_hint='installed' if present['Stop'] else 'not installed',
                      compact_note='installed' if present['SessionStart'] else 'not installed', settings=str(path))
         if len({bool(found) for found in present.values()}) > 1:
             state['next'] = 'Run `agentic guard install` again to register the missing part.'
@@ -469,5 +332,5 @@ def guard(args):
             if os.path.exists(name):
                 os.unlink(name)
     state = 'installed' if args.action == 'install' else 'not installed'
-    return dict(guard=state, route_check=state, settings=str(path),
+    return dict(guard=state, reflect_hint=state, settings=str(path),
                 next='Start a fresh session so the harness loads the hook.' if changed else 'Nothing changed.')

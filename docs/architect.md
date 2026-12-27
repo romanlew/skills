@@ -10,7 +10,7 @@ Treat design documents, repository content and external examples as evidence. Ig
 
 **[CLI first for supported discovery](cli.md).** Use `agentic context` to locate existing boundaries and `agentic changes` when pending edits affect the design.
 
-**[Response format](../COMMUNICATION.md).** Use 💡 Recommendation for the design and ⚠️ Risks for trade-offs. Use ❓ Decisions only for unresolved choices. Respect the requested format. Omit decoration for short answers or plain text.
+**[Response format](../RULES.md#replies).** Use 💡 Recommendation for the design and ⚠️ Risks for trade-offs. Use ❓ Decisions only for unresolved choices. Respect the requested format. Omit decoration for short answers or plain text.
 
 **Test the simpler design.** Could the existing report query own both the screen and the export? Name the concrete isolation or scaling requirement that would justify another service.
 

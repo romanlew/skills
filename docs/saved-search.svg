@@ -27,8 +27,8 @@
   </g>
   <g class="code">
     <text class="code accent" x="52" y="122">01 discover</text>
-    <text class="code accent" x="52" y="211">02 implement</text>
-    <text class="code accent" x="52" y="320">03 verify</text>
+    <text class="code accent" x="52" y="211">02 build</text>
+    <text class="code accent" x="52" y="320">03 check</text>
   </g>
   <text x="247" y="122">Show the latest open issues on every visit.</text>
   <text x="247" y="211" class="code">/issues?status=open</text>
