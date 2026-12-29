@@ -10,7 +10,7 @@ import time
 
 from .display import short
 from .hooks import failure_summary, guard
-from .inventory import PACKAGES, ROOT, inventory, leftovers, retired
+from .inventory import PACKAGES, ROOT, fingerprint, inventory, leftovers, retired
 from .repository import identity, placeholder
 
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -54,6 +54,27 @@ def block_state(page):
         return 'unreadable'
 
 
+# Description fingerprints from retired.txt before these names returned.
+# A personal replacement may have been installed while the name was free.
+RESTORED = {
+    'debug': {'d02498e99c9a', '62757ff4c5f6', '33da582a5032'},
+    'implement': {'a407f20cd585'},
+    'review': {'3ce29c7703b3'},
+    'tdd': {'ee9576e99ab7'},
+    'verify': {'1c0dc437176b'},
+}
+
+
+def personal_copy(skills, name):
+    if name not in RESTORED:
+        return False
+    target = skills / name
+    if not target.exists():
+        return False
+    known = RESTORED[name] | {fingerprint(PACKAGES / name / 'SKILL.md')}
+    return fingerprint(target / 'SKILL.md') not in known
+
+
 def inspect():
     names = [item['name'] for item in inventory()[0]]
     source = {name: tree(PACKAGES / name) for name in names}
@@ -68,10 +89,14 @@ def inspect():
         # A retired name counts only inside an installation of this stack and with a description it shipped,
         # since other products and the user's own skills reuse names.
         old, foreign = leftovers(skills) if installed else ([], [])
+        conflicts = [name for name in names if installed and personal_copy(skills, name)]
+        outdated = [name for name in outdated if name not in conflicts]
+        missing = [name for name in names if installed and name not in present and name not in conflicts]
         rows.append(dict(folder=folder, skills=skills, page=page, installed=installed, block=block, present=present,
-                         outdated=outdated, missing=[name for name in names if name not in present] if installed else [],
+                         conflicts=conflicts,
+                         outdated=outdated, missing=missing,
                          retired=old, foreign=foreign,
-                         stale=(installed and bool(outdated or old or len(present) < len(names))) or block == 'outdated'))
+                         stale=(installed and bool(outdated or old or missing)) or block == 'outdated'))
     return rows
 
 
@@ -82,6 +107,8 @@ def describe(row):
     if row['installed']:
         changed = row['outdated'] + row['missing']
         parts.append('skills current' if not changed else 'skills differ (' + ', '.join(sorted(changed)) + ')')
+        if row['conflicts']:
+            parts.append('personal copies left alone (' + ', '.join(row['conflicts']) + ')')
         if row['retired']:
             parts.append('retired skills present (' + ', '.join(row['retired']) + ')')
     else:
@@ -159,6 +186,9 @@ def uninstall(args):
             backup = row['skills'].parent / 'agentic-dev-backup' / stamp
             moved = []
             for name in row['present'] + row['retired']:
+                if name in row['conflicts']:
+                    skipped.append(f"{short(row['skills'] / name)}: not from this stack, left alone")
+                    continue
                 put_away(row['skills'] / name, backup, '', preview, moved, skipped, kept, gone)
             if moved:  # One line per installation keeps the preview readable.
                 done.append(f"{short(row['skills'])}: " + ('would move' if preview else 'moved') + f' {len(moved)} skills to '
@@ -229,7 +259,7 @@ def sync(args):
         backup = row['skills'].parent / 'agentic-dev-backup' / stamp
         for name in old:
             put_away(row['skills'] / name, backup, 'retired, ', args.dry_run, done, skipped, kept, gone)
-        for name in row['foreign']:
+        for name in row['foreign'] + row['conflicts']:
             skipped.append(f"{short(row['skills'] / name)}: not from this stack, left alone")
         for name in changed:
             target = row['skills'] / name

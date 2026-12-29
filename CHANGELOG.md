@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- **Smaller and measured.** We compared the stack with no stack on five models and kept what made the work better. The [results](tests/trials/README.md#what-the-stack-is-worth) show what each part is worth.
-- [One page of working rules](RULES.md) replaces the startup instructions and the communication standard. The installer writes its text into your global agent instructions, so a session no longer opens two long files first. Naming a route, loading a skill for each stage and running `agentic context` first are gone.
-- `implement`, `tdd`, `debug`, `refactor`, `onboard`, `verify` and `review` are gone. Agents did as well or better with a few sentences, which now stand in the working rules.
+- After a correction, [reflect](docs/reflect.md) can suggest one way to prevent a repeat. Applying or saving it requires approval.
+
+- Code changes now use [implement](docs/implement.md), [tdd](docs/tdd.md), [review](docs/review.md) and [verify](docs/verify.md). Start unexplained failures with [debug](docs/debug.md). Review covers both project standards and requested behavior. Verification checks the final build against CI.
+- [One page of working rules](RULES.md) replaces the startup instructions and the communication standard. The installer writes its text into your global agent instructions, so a session no longer opens two long files first. Naming a route and running `agentic context` first are gone.
+- `refactor` and `onboard` stay retired. Pin current behavior before cleanup.
 - In [Beautify](docs/beautify.md) a council of four other agents scores the rendered screen. Every category needs 9 out of 10 before you see a mockup or the screen counts as finished. The skill also has concrete design rules, and compares with other products before a large redesign. The other skills are shorter.
 - The guard hook no longer checks routes or suggests a model at the end of a turn. The command guard, the commit scan and the reflect hint stay.
-- Update with `agentic sync` or by repeating the installation. The old skills move to the backup folder, and a skill of your own with one of those names stays. Links that pointed to the moved copies are removed. If your own instructions point to `BOOTSTRAP.md` or `COMMUNICATION.md`, remove those lines.
+- Update with `agentic sync` or by repeating the installation. Retired skills move to the backup folder. Sync and uninstall leave personal copies of restored skills in place when their descriptions differ. Links that pointed to the moved copies are removed. If your own instructions point to `BOOTSTRAP.md` or `COMMUNICATION.md`, remove those lines.
 - One command [installs the entire stack](README.md#entire-stack) without a checkout: the skills, the shared rules and the CLI. It asks once, and running it again updates everything. The README says what an install of only the skills leaves out.
 - When you coordinate [several agents](DELEGATION.md#talk-to-the-user-and-to-each-other), every question names its agent, reports stay apart from what the coordinator checked and a bare status message gets one line. The [delegation policy](DELEGATION.md#who-does-the-work) says when an existing agent, a new worker or the coordinator does the work. A status message between agents needs no reply.
 - [Behavior trials](tests/trials/README.md) can hold a conversation of several turns and can no longer send messages to your other sessions.

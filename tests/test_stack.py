@@ -109,6 +109,19 @@ class StackTests(unittest.TestCase):
             with self.subTest(page=page.relative_to(ROOT)):
                 self.assertNotRegex(page.read_text(), rf'`({gone})`|\buse ({gone})\b')
 
+    def test_engineering_workflows_reach_the_final_checks(self):
+        rules = (ROOT / 'RULES.md').read_text()
+        names = (ROOT / 'skills.txt').read_text().split()
+        for name in ('debug', 'implement', 'tdd', 'review', 'verify'):
+            self.assertIn(name, names)
+            self.assertIn(f"`{name}`", rules)
+        review = (SKILLS / 'review/SKILL.md').read_text()
+        for source in ('CODING_STANDARDS.md', 'CONTRIBUTING.md'):
+            self.assertIn(source, review)
+        verify = (SKILLS / 'verify/SKILL.md').read_text()
+        for gap in ('zero tests', 'skipped', 'stale'):
+            self.assertIn(gap, verify)
+
     def test_the_working_rules_are_short_and_hold_the_limits(self):
         rules = ROOT / 'RULES.md'
         text = rules.read_text()

@@ -165,10 +165,10 @@ def worth_reflecting(events):
     if any('reflect' in loads(event) for event in events):
         return []  # The session already reflected.
     broken = list(dict.fromkeys(rule for rule in (line.split(':', 1)[0] for line in audit(events)[1]) if rule in LASTING))
-    corrections = sum(1 for event in events if event['kind'] == 'user' and CORRECTION.search(event['value']))
+    corrections = sum(1 for event in events if event['kind'] == 'user' and event['turn'] > 0 and CORRECTION.search(event['value']))
     reasons = []
-    if corrections >= 2:
-        reasons.append(f'{corrections} corrections from the user')
+    if corrections:
+        reasons.append(f"{corrections} possible correction{'s' if corrections > 1 else ''} from the user")
     if broken:
         reasons.append(f"{len(broken)} broken stack rule{'s' if len(broken) > 1 else ''} ({', '.join(broken)})")
     return reasons

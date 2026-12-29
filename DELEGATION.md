@@ -2,6 +2,8 @@
 
 The [lead](agents/lead.md) owns the outcome. Handle simple, tightly coupled or context-heavy work directly. Consider a worker when independent evidence, isolated ownership or reduced context load justifies the handoff. A skill may suggest a role. Only the user's scope and the current harness can authorize execution.
 
+For code changes, use an independent reviewer after implementation when authorized and available. Give the reviewer the original request, base and final diff. Ask for separate standards and behavior findings. Otherwise run both passes yourself and disclose the self-review. Recheck corrections before verification.
+
 ## Who does the work
 
 Decide this for each piece of work before you start it or pass it on. Take the first row that fits.

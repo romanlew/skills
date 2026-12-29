@@ -52,7 +52,7 @@ Read scope and permissions → inspect current state
 | Prepare a versioned release | Prepare | Version, upgrade evidence, draft notes and recovery plan |
 | Publish a specific release | Publish | Confirmed version, revision and user-facing artifact |
 
-Use a project's own instructions for its default, branch strategy, approval requirements, merge method and cleanup permissions. Without a configured default, delivery stays local. A status question calls for one read. A request to review the code alone needs no skill.
+Use a project's own instructions for its default, branch strategy, approval requirements, merge method and cleanup permissions. Without a configured default, delivery stays local. A status question calls for one read. For code review alone use [review](review.md).
 
 ## Example handoff
 

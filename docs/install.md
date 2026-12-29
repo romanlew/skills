@@ -62,6 +62,8 @@ From a checkout, the installer asks you to make the following choices.
 | 2 | Adds the [working rules](../RULES.md) to setup 1. Your agent reads them at the start of every session. |
 | 3 | Copies the skills only. Use this option to try individual skills or to skip Python. |
 
+For automatic review and verification after code changes, use the entire stack or setup 2. On a fresh installation, setups 1 and 3 supply the skills without the rule that calls them.
+
 **Setup 2 changes global instructions for all projects**, even if you chose to copy skills into one project. Choosing setup 1 or 3 later leaves those instructions in place.
 
 ## Where files go
@@ -120,7 +122,7 @@ git -C skills pull --ff-only
 bash skills/install.sh
 ```
 
-Repeat the same agent, scope and setup choices. For existing user-level installations, you can run `agentic sync` after updating the checkout instead of rerunning the installer. It also moves skills the stack no longer has. A skill of your own with the same name stays. Both commands keep replaced and retired skills in `agentic-dev-backup` beside each skills folder.
+Repeat the same agent, scope and setup choices. For existing user-level installations, you can run `agentic sync` after updating the checkout instead of rerunning the installer. It also moves skills the stack no longer has. For the restored names, sync and uninstall leave a copy with an unfamiliar description in place. Check the installer preview before approving a replacement. The entire stack installer and sync keep replaced and retired skills in `agentic-dev-backup` beside each skills folder.
 
 ## Uninstall
 

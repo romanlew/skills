@@ -2,7 +2,7 @@
 
 [Skill guide](README.md) · [Agent instructions](../skills/explain/SKILL.md)
 
-Use this when you want to understand how existing code works. The agent follows one real example through the running code and explains each step in simple words, with a diagram and short snippets. It changes nothing. To find out why a result is wrong, ask for the cause. That needs no skill.
+Use this when you want to understand how existing code works. The agent follows one real example through the running code and explains each step in simple words, with a diagram and short snippets. It changes nothing. To find out why a result is wrong, ask for the cause. Use [debug](debug.md) for that.
 
 The same skill restates a reply that did not land. Say "wait what", "bro" or "say that simpler" right after it. The agent gives one sentence of context, then the point in short plain sentences with every abbreviation spelled out, and ends with the decision you own. It adds no new facts and does no new work.
 

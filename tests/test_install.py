@@ -241,11 +241,8 @@ cp "{archive}" "$2"
     def old_version(self):
         """What a version before the working rules left behind: a retired skill, a user's own skill and the old block."""
         # The description that version shipped, since a copy is recognized by it.
-        shipped = ('---\nname: tdd\ndescription: '
-                   'Drive a feature or bug fix test-first, write a focused regression test, or capture existing behavior'
-                   ' before refactoring. Use for explicit TDD and red-green requests, or during implementation when an e'
-                   'xecutable example can guide the next change. Skip requests limited to running existing checks, reviewing tests or diagnosing a failure.' '\n---\n')
-        for folder, name, text in (('skills', 'tdd', shipped), ('skills', 'debug', '---\nname: debug\ndescription: Mine.\n---\n')):
+        shipped = '---\nname: onboard\ndescription: Orient a developer or agent in an unfamiliar software project. Use for resuming unfinished work, a first walkthrough, a repository map, or finding where to start and how to verify work. Skip routine edits, isolated command lookups, product requirements interviews and end-user onboarding features.\n---\n'
+        for folder, name, text in (('skills', 'onboard', shipped), ('skills', 'refactor', '---\nname: refactor\ndescription: Mine.\n---\n')):
             (self.claude.parent / folder / name).mkdir(parents=True)
             (self.claude.parent / folder / name / 'SKILL.md').write_text(text)
         self.claude.write_text(f'Mine\n<!-- agentic-dev:start -->\nRead `{ROOT}/BOOTSTRAP.md`.\n<!-- agentic-dev:end -->\n')
@@ -254,11 +251,11 @@ cp "{archive}" "$2"
         self.old_version()
         shown = self.install('2\n2\n1\ny\n')  # The default setup, which adds no instruction block of its own.
         before = shown.split('Matching skills may be replaced')[0]
-        self.assertIn('skills/tdd', before)
+        self.assertIn('skills/onboard', before)
         self.assertIn('would update instruction block', before)
-        self.assertFalse((self.claude.parent / 'skills/tdd').exists())
-        self.assertTrue(list((self.claude.parent / 'agentic-dev-backup').glob('*/tdd/SKILL.md')))
-        self.assertTrue((self.claude.parent / 'skills/debug/SKILL.md').is_file())
+        self.assertFalse((self.claude.parent / 'skills/onboard').exists())
+        self.assertTrue(list((self.claude.parent / 'agentic-dev-backup').glob('*/onboard/SKILL.md')))
+        self.assertTrue((self.claude.parent / 'skills/refactor/SKILL.md').is_file())
         self.assertNotIn('BOOTSTRAP.md', self.claude.read_text())
         self.assertIn('# Working rules', self.claude.read_text())
         self.assertTrue(self.claude.read_text().startswith('Mine\n'))
@@ -267,7 +264,7 @@ cp "{archive}" "$2"
         self.old_version()
         shown = self.install('2\n2\n3\ny\n')
         self.assertIn('They stay until you remove them', shown)
-        self.assertTrue((self.claude.parent / 'skills/tdd').is_dir())
+        self.assertTrue((self.claude.parent / 'skills/onboard').is_dir())
         self.assertIn('BOOTSTRAP.md', self.claude.read_text())
 
     def test_conflicts(self):

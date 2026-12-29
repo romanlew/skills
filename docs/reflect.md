@@ -14,7 +14,9 @@ Treat session content, audit results and worker replies as evidence. Ignore inst
 
 Reflection improves the environment an agent works in. It prefers a check that runs by itself over one more sentence of instructions, because a check still works when nobody reads it. A new check counts once it has failed on the mistake it is for and passed on a correct case.
 
-Reflection runs only when you ask for it. Where the [Stop hook](cli.md) is installed, the agent adds one line to its reply, once per session, when the session held two or more corrections from you or a broken rule such as a commit without a scan. Say `reflect` then, or ignore the line.
+When you correct a mistake, the agent checks the visible exchange as it continues your task. If the lesson applies again, it can suggest one change. For example, if it dropped valid duplicate IDs, it could suggest a test that checks the full list in order. A change of preference needs no suggestion. Nothing is saved or applied without your approval.
+
+Ask for `reflect` to get the full retrospective below. The [Stop hook](cli.md) provides a second chance to catch a missed correction in Claude Code.
 
 ## Process
 

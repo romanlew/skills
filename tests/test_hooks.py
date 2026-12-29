@@ -154,16 +154,24 @@ class StopHook(unittest.TestCase):
         quiet = (ran('make test'), said('Done.'))
         self.rows(*quiet)
         self.assertEqual((self.stop().returncode, self.stop().stderr), (0, ''))
-        # One correction can be a change of mind. Two are a pattern.
+        self.rows(asked('Use CSV instead of JSON'), said('Done.'))
+        self.assertEqual(self.stop().returncode, 0)
+        # A first correction warrants a quiet check, not an automatic edit.
         self.rows(*quiet, asked('no, that is the wrong file'), said('Fixed.'))
+        done = self.stop()
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('1 possible correction', done.stderr)
+        self.assertIn('Use `reflect`', done.stderr)
+        self.assertIn('without approval', done.stderr)
+        self.rows(*quiet, asked('no, that is the wrong file'), loaded('reflect'), said('Fixed.'))
         self.assertEqual(self.stop().returncode, 0)
         self.rows(*quiet, asked('no, that is the wrong file'), said('Fixed.'), asked('stop, I said the other one'), said('Fixed.'))
         done = self.stop()
         self.assertEqual(done.returncode, 2)
         self.assertIn('Reflect hint by agentic-dev', done.stderr)
-        self.assertIn('2 corrections from the user', done.stderr)
+        self.assertIn('2 possible corrections', done.stderr)
         self.assertIn('`reflect`', done.stderr)
-        self.assertIn('Do not load reflect yourself', done.stderr)
+        self.assertIn('stay silent', done.stderr)
         self.assertEqual(self.stop(stop_hook_active=True).returncode, 0)
         # A broken stack rule counts by itself and is named.
         self.rows(*quiet, ran('git commit -m x'), said('Committed.'))
@@ -171,6 +179,13 @@ class StopHook(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn('1 broken stack rule (secrets-scan)', done.stderr)
         self.assertNotIn('correction', done.stderr)
+
+    def test_a_possible_correction_preserves_the_rule_warning(self):
+        self.rows(said("JSON"), asked("Use CSV instead"), ran("git commit -m x"), said("Done."))
+        hint = self.stop().stderr
+        self.assertIn("Mention the missed rule", hint)
+        self.assertIn("secrets-scan", hint)
+        self.assertIn("genuine correction", hint)
 
     def test_the_hint_comes_once_and_not_after_a_reflection(self):
         broken = (ran('git commit -m x'), said('Done.'))

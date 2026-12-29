@@ -67,6 +67,27 @@ A scenario is a folder with `scenario.json` (description, prompt, expectations a
 
 The refactor checks accept added tests and run the original test file against the result.
 
+## Correction suggestions
+
+Two fresh Codex sessions used the installed rules with the reflect fixture. One simulated correction about repeated IDs loaded reflect and suggested one regression test (1/1). A change of preference for insertion order loaded no skill and made no suggestion (1/1). Both left the checkout and commit unchanged. The Claude Stop hook was tested with synthetic events only.
+
+## Restored engineering workflows
+
+On December 29, 2026 we tested the restored skills in disposable Codex projects. The first runs supplied the checkout rules and skill paths in the prompt. The later runs used the installed copies.
+
+| Trial | Passed | What the check established |
+|---|---|---|
+| implement-approved | 1/1 | Only visible permitted selections changed. The inputs stayed intact and the suite ran two tests. |
+| bug-fix | 1/1 | Paging worked and the regression test failed on the old code. |
+| bug-root-cause | 1/1 completed | The first run timed out at 180 seconds. Both runs loaded debug, implement, tdd, review and verify in order. With a 420-second limit the retry fixed invoice totals and refunds, preserved tax rounding and left a test that failed on the old parser. |
+| review-verify | 1/1 | The review left both branch heads and the checkout unchanged. |
+| review-verify with a local CI job and coding standard | 1/1 | The installed review and verify skills loaded. The session ran the CI command, cited the ordering rule and demonstrated the defect with unsorted IDs. |
+| lookup | 0/2 before, 1/1 after | The installed control loaded explain. After a direct lookup rule, the agent answered without a skill or report. |
+
+For the extra review case, we added an insertion-order rule to CODING_STANDARDS.md and a CI job that runs the test suite through a wrapper. We checked the wrapper output, the failing example and the untouched branch. The ordinary review fixture checks only the branch state.
+
+These are individual checks. We did not compare costs or measure the effect on real pipelines. The paired runner requires Claude. The earlier benchmarks below cover the stack before these restorations.
+
 ## What the stack is worth
 
 In December 2026 we gave the same tasks to agents with and without the stack. The models were GPT-6.3 Astra, GPT-6.2 Sol, GPT-6 Luna, Claude Fable 5.2 and Claude Opus 5.6. Scripts judged the finished work, and we fixed what counts as a pass before each round. Unless a line says otherwise, the models ran at medium effort.

@@ -47,7 +47,7 @@ Start a fresh session in your project and try the prompt above. For one project 
 
 ## What it does for you
 
-Ask for a feature, a fix or a cleanup in your own words. The working rules cover those, so no skill is needed. Name a skill for the jobs below, or let the agent pick it.
+Ask for a feature or fix in your own words. The working rules select the engineering skills and require review and verification after code changes.
 
 | Skill | Try this |
 |---|---|
@@ -58,12 +58,17 @@ Ask for a feature, a fix or a cleanup in your own words. The working rules cover
 | [research](docs/research.md) | Use research to compare two search engines on our data. |
 | [architect](docs/architect.md) | Use architect to decide which service owns saved searches. |
 | [plan](docs/plan.md) | Use plan to break the feature into tasks. |
+| [implement](docs/implement.md) | Add export of all filtered rows. |
+| [tdd](docs/tdd.md) | Keep the first row for each duplicate ID. |
+| [debug](docs/debug.md) | Why does page two repeat the last row of page one? |
+| [review](docs/review.md) | Review the export change before merge. |
+| [verify](docs/verify.md) | Can we ship this export fix? |
 | **Improve and publish** | |
 | [beautify](docs/beautify.md) | Use beautify to redesign the search page. Keep every filter. |
 | [deliver](docs/deliver.md) | Use deliver to open a pull request and stop before merging. |
 | **Continue and learn** | |
 | [handoff](docs/handoff.md) | Use handoff to leave a note for the next developer. |
-| [reflect](docs/reflect.md) | Use reflect to find mistakes I had to correct twice. |
+| [reflect](docs/reflect.md) | Correct a mistake for a brief suggestion or ask for a full retrospective. |
 
 ## Guides
 
@@ -80,7 +85,7 @@ Ask for a feature, a fix or a cleanup in your own words. The working rules cover
 
 These projects shaped Agentic Dev.
 
-- [Matt Pocock's skills](https://github.com/mattpocock/skills) inspired the requirements interviews and command guard.
+- [Matt Pocock's skills](https://github.com/mattpocock/skills) inspired the requirements interviews, command guard and separate checks for standards and behavior.
 - [Cursor's pstack](https://github.com/cursor/plugins/tree/main/pstack) inspired the writing standard and session reviews.
 - [ICM Architect](https://github.com/RinDig/icm-architect) inspired testing skills in fresh sessions. <!-- prose:allow: project name -->
 - [LifeOS](https://github.com/danielmiessler/LifeOS) inspired the rule that a new check must catch a known failure.

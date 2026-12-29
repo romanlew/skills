@@ -5,6 +5,11 @@ research
 architect
 plan
 beautify
+implement
+tdd
+debug
+review
+verify
 deliver
 handoff
 reflect

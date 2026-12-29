@@ -118,8 +118,14 @@ def reflect_hint(events, record):
     reasons = worth_reflecting(events)
     if not reasons:
         return None
-    return (f"{HINT}: this session had {' and '.join(reasons)}. Add one line to your reply that says so and that the user "
-            'can say `reflect` to turn them into lasting changes. Do not load reflect yourself. Then finish.')
+    context = f"{HINT}: this session had {' and '.join(reasons)}."
+    if any('broken stack rule' in reason for reason in reasons):
+        context += ' Mention the missed rule even if no suggestion is warranted. Offer `reflect` once.'
+    if any('possible correction' in reason for reason in reasons):
+        context += (' Check the visible exchange. Use `reflect` briefly only for a genuine correction. '
+                    'Suggest at most one useful safeguard. For changed preferences or no lasting lesson, '
+                    'stay silent about the correction. Do not edit or save anything without approval.')
+    return context + ' Then finish.'
 
 
 def compact_note(data):

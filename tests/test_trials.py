@@ -569,11 +569,8 @@ print(json.dumps(dict(type='assistant', message=dict(id='m1', content=[dict(type
                           dict(matcher='compact', hooks=[guard])]))
         (active / 'settings.json').write_text(json.dumps(settings))
         # A retired skill of this stack may still be installed. It belongs to the stack, a skill of the user's own does not.
-        shipped = ('---\nname: tdd\ndescription: Drive a feature or bug fix test-first, write a focused regression test, or capture '
-                   'existing behavior before refactoring. Use for explicit TDD and red-green requests, or during implementation when '
-                   'an executable example can guide the next change. Skip requests limited to running existing checks, reviewing tests '
-                   'or diagnosing a failure.\n---\n')
-        for name, text in (('tdd', shipped), ('debug', '---\nname: debug\ndescription: My own.\n---\n')):
+        shipped = '---\nname: onboard\ndescription: Orient a developer or agent in an unfamiliar software project. Use for resuming unfinished work, a first walkthrough, a repository map, or finding where to start and how to verify work. Skip routine edits, isolated command lookups, product requirements interviews and end-user onboarding features.\n---\n'
+        for name, text in (('onboard', shipped), ('refactor', '---\nname: refactor\ndescription: My own.\n---\n')):
             (active / 'skills' / name).mkdir()
             (active / 'skills' / name / 'SKILL.md').write_text(text)
         (active / 'CLAUDE.md').write_text('# Mine\n\n<!-- agentic-dev:start -->\nold\n<!-- agentic-dev:end -->\n')
@@ -607,7 +604,7 @@ print(json.dumps(dict(type='result', num_turns=9 if stack else 4, duration_ms=12
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         line = (keep / 'review-verify-claude-baseline-1/transcript.jsonl').read_text().splitlines()[1]
         seen = json.loads(json.loads(line)['message']['content'][0]['text'])
-        self.assertEqual(seen['skills'], ['another-product', 'debug'])
+        self.assertEqual(seen['skills'], ['another-product', 'refactor'])
         self.assertEqual(seen['page'], '# Mine\n')
         self.assertEqual(seen['settings'], dict(theme='dark', hooks=dict(SessionStart=settings['hooks']['SessionStart'][:1])))
         self.assertEqual(json.loads((active / 'settings.json').read_text()), settings)

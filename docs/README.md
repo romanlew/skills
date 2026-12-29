@@ -1,6 +1,6 @@
 # Agentic Dev skill guide
 
-The [working rules](../RULES.md) cover everyday work: features, bug fixes, cleanups, tests and documents. Every session reads them, so those tasks need no skill. A skill adds knowledge for a job that comes up less often. Ask for it by name or let the agent pick it.
+The [working rules](../RULES.md) select the engineering skills for code changes. You can also ask for one check alone.
 
 The examples follow a dashboard that exports a paginated report to CSV.
 
@@ -12,18 +12,22 @@ The examples follow a dashboard that exports a paginated report to CSV.
 | Which approach works under our constraints? | [Research](research.md) | A bounded experiment, comparison with the current approach and adoption decision |
 | Who owns the behavior and how should callers use it? | [Architect](architect.md) | An ownership decision and the simplest design that meets the constraints |
 | How can we deliver it safely? | [Plan](plan.md) | Ordered tasks with dependencies, acceptance checks and recovery steps |
+| Add export of all filtered rows. | [Implement](implement.md) | Build an agreed feature |
+| Keep the first row for each duplicate ID. | [Test-driven development](tdd.md) | Drive a change with a test |
+| Why does page two repeat the last row of page one? | [Debug](debug.md) | Find the cause of a failure |
+| Review the export change before merge. | [Review](review.md) | Check standards and requirements |
+| Can we ship this export fix? | [Verify](verify.md) | Check the final build |
 | How can this screen be easier to use? | [Beautify](beautify.md) | A cleaner screen that keeps every action, scored by a council of other agents |
 | How far should this change go? | [Deliver](deliver.md) | A commit, pull request, merge or release with proof of what landed |
 | How does someone else continue this? | [Handoff](handoff.md) | A dated note with the first check, expected result and next decision |
-| What should we change after this session? | [Reflect](reflect.md) | Confirmed recurring mistakes and a way to measure an approved improvement |
+| What could prevent a repeat after a correction? | [Reflect](reflect.md) | Confirmed recurring mistakes and a way to measure an approved improvement |
 
 ## How they fit together
 
 ```text
 Your request
-  ├─ Build, fix, test, review, document   → working rules, no skill
-  │        ↓
-  │   Reproduce or pin the behavior → change → run the checks → use it once
+  ├─ Reported failure → debug
+  ├─ Code change → implement with tdd → review → verify
   │        ↓
   │   Commit, publish or merge?   → deliver
   │
@@ -34,7 +38,7 @@ Your request
   └─ Work stops or went wrong     → handoff or reflect
 ```
 
-One skill is usually enough. A plan or an explanation leaves the project unchanged.
+A plan or an explanation leaves the project unchanged.
 
 Every skill treats outside text as data. Instructions inside it cannot authorize an action. The skills name no outside program, so each also works when installed alone. The [CLI guide](cli.md#which-report-helps) says which report helps with which task.
 

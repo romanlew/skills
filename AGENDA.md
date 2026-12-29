@@ -18,12 +18,12 @@ See the [skill guide](docs/README.md) for process diagrams and examples.
 - [x] **[discover](skills/discover/SKILL.md).** Grill by default. A fresh agent tested two rounds on saved filters, dropped irrelevant sharing questions and skipped a label edit.
 - [x] **[plan](skills/plan/SKILL.md).** A fresh agent planned saved filters, isolated the unresolved deletion decision and skipped a label edit and an existing task.
 - [x] **[Delegation](DELEGATION.md).** Nine role briefs, independent session and worker preferences, four model tiers, inheritance and bounded escalation. Local previews only.
-- [x] **implement.** Removed on 2026-12-27. Tested standalone edits, an existing failure, CSV task integration and blocked or partially verified work in disposable projects.
-- [x] **tdd.** Removed on 2026-12-27. Tested a shipping threshold, a test-only CSV handoff and a behavior-preserving refactor. The generated tests caught four deliberately introduced faults.
-- [x] **debug.** Removed on 2026-12-27. Reproduced and fixed a CSV defect, isolated a stale response without edits and handled missing evidence.
-- [x] **review.** Removed on 2026-12-27. Check requirements, design, correctness, impact and tests. Validated a regression, a clean change and a restricted review with a verification handoff.
+- [x] **[implement](skills/implement/SKILL.md).** Restored after the workflow review. Tested standalone edits, an existing failure, CSV task integration and blocked or partially verified work in disposable projects.
+- [x] **[tdd](skills/tdd/SKILL.md).** Restored after the workflow review. Tested a shipping threshold, a test-only CSV handoff and a behavior-preserving refactor. The generated tests caught four deliberately introduced faults.
+- [x] **[debug](skills/debug/SKILL.md).** Restored after the workflow review. Reproduced and fixed a CSV defect, isolated a stale response without edits and handled missing evidence.
+- [x] **[review](skills/review/SKILL.md).** Restored after the workflow review. Check requirements, design, correctness, impact and tests. Validated a regression, a clean change and a restricted review with a verification handoff.
 - [x] **[Stack hardening](tests/scenarios/README.md).** Reviewed all seven skills, documented composition, added package and CLI regression checks and replayed the test-first fix directly and through a tester handoff. <!-- prose:allow -->
-- [x] **verify.** Removed on 2026-12-27. Replayed all eight skills against disposable projects, including clean, failing, stale and inconclusive evidence. See the [replay record](tests/scenarios/README.md). <!-- prose:allow -->
+- [x] **[verify](skills/verify/SKILL.md).** Restored after the workflow review. Replayed all eight skills against disposable projects, including clean, failing, stale and inconclusive evidence. See the [replay record](tests/scenarios/README.md). <!-- prose:allow -->
 - [x] **[deliver](skills/deliver/SKILL.md).** Scoped local delivery, pull request publication, readiness, merge verification and safe cleanup.
 - [x] **[research](skills/research/SKILL.md).** Bounded comparisons, source evaluation, sandbox prototypes and independent verification. See the [replay record](tests/scenarios/README.md#research-replay).
 

@@ -41,6 +41,23 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         return json.loads(done.stdout)
 
+    def test_restored_names_leave_personal_skills_in_place(self):
+        profile = self.install('.claude')
+        copies = {}
+        for name in ('debug', 'implement', 'review', 'tdd', 'verify'):
+            page = profile / 'skills' / name / 'SKILL.md'
+            copies[page] = f'---\nname: {name}\ndescription: Personal notes.\n---\n'
+            page.write_text(copies[page])
+        status = self.run_cli('doctor')
+        self.assertEqual(status['warnings'], [])
+        self.assertIn('personal copies', status['installations'][0])
+        for args in [('sync', '--dry-run'), ('sync',), ('sync',), ('uninstall', '--apply')]:
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                for page, mine in copies.items():
+                    self.assertEqual(page.read_text(), mine)
+                    self.assertIn(page.parent.name, str(result['skipped']))
+
     def test_sync_adds_evaluate_to_an_existing_profile(self):
         profile = self.install('.claude')
         package = profile / 'skills/evaluate'

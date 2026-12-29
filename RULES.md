@@ -33,4 +33,10 @@ Stay under 150 words unless the task asks for a report. Keep commit messages, fi
 
 ## Skills
 
-These rules cover ordinary features, fixes and cleanups. Load a skill when the user names it or when its special knowledge fits the task, such as a screen design or a pull request. One skill is usually enough. Before you hand work to other agents, coordinate them or report to a coordinator, read [DELEGATION.md](DELEGATION.md).
+Load a skill when the user names it or when it fits the task. Answer a simple lookup directly without loading a skill. For code changes, use `implement`. Start unexplained failures with `debug`. Use `tdd` for each changed behavior. After implementation, run `review` on the integrated change, then `verify` on the final version before completion or delivery. Use an independent reviewer when permitted and available. Otherwise disclose self-review. Recheck fixes. For review or verification alone, use only the requested checks and leave the project unchanged.
+
+If a skill is missing, apply its checks directly. Follow project standards, compare the diff with the request and run the local equivalents of required CI jobs. Report gaps.
+
+When the user corrects a mistake, use `reflect` briefly while continuing the task. Suggest one concrete prevention only if the lesson is likely to recur. Skip changed preferences, new requirements and repeated advice. Wait for approval before applying or saving the suggestion.
+
+Before you hand work to other agents, coordinate them or report to a coordinator, read [DELEGATION.md](DELEGATION.md).
