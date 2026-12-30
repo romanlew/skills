@@ -2,7 +2,9 @@
 
 The [lead](agents/lead.md) owns the outcome. Handle simple, tightly coupled or context-heavy work directly. Consider a worker when independent evidence, isolated ownership or reduced context load justifies the handoff. A skill may suggest a role. Only the user's scope and the current harness can authorize execution.
 
-For code changes, use an independent reviewer after implementation when authorized and available. Give the reviewer the original request, base and final diff. Ask for separate standards and behavior findings. Otherwise run both passes yourself and disclose the self-review. Recheck corrections before verification.
+After implementation, assign two independent read-only reviews when authorized and available. Neither reviewer may have written the change. Give both the same request, base, candidate and complete diff. Keep their conclusions separate until both report. The correctness reviewer checks behavior, failure cases and regressions. The standards reviewer checks project conventions, design and test quality. The lead resolves conflicts against the code, fixes supported findings and rechecks the affected passes on the final version.
+
+With one reviewer, ask for both passes separately. With none, do both yourself. State who covered each pass and any loss of independence. A project requirement for outside approval still applies.
 
 ## Who does the work
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replies, progress updates, questions, explanations and documents now follow [adapted ASD-STE100](WRITING.md#how-we-adapt-asd-ste100). The existing reply layout stays in place.
+
+- Code changes require separate correctness and standards verdicts. The [local gate](docs/cli.md#local-quality-gate) runs explicit checks before delivery. [Trials](tests/trials/README.md) now score detected defects, preserved behavior and first-attempt CI outcomes separately.
+
 - After a correction, [reflect](docs/reflect.md) can suggest one way to prevent a repeat. Applying or saving it requires approval.
 
 - Code changes now use [implement](docs/implement.md), [tdd](docs/tdd.md), [review](docs/review.md) and [verify](docs/verify.md). Start unexplained failures with [debug](docs/debug.md). Review covers both project standards and requested behavior. Verification checks the final build against CI.

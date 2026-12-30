@@ -22,7 +22,10 @@ Orient yourself first when the project is new to you.
 
 ## Plain words
 
-- Write for a curious reader who has never seen this code. Use short sentences and everyday words.
+Use adapted ASD-STE100 for walkthroughs and restatements. Keep the reader's language and the requested format.
+
+- Use short, natural sentences. Give one idea per sentence. Prefer active voice when you know who acts. Give one action per step.
+- Preserve conditions, quantities and uncertainty. If a cause is unknown, say so. Keep quoted text and exact output unchanged.
 - Say what a step does before you say what it is called. "It keeps only the fruit rows" comes before `filter_rows`.
 - Explain a technical term in one plain sentence the first time it appears. Then keep that one name.
 - Put the real names of files, functions and fields in code font, so the reader can search for them.
@@ -52,13 +55,11 @@ The user says "wait what", "bro", "I don't follow" or "say that simpler" right a
 2. Give the point of the last reply. Then give only the facts the user needs to act on it.
 3. End with the decision or action the user owns, as one question, if the reply asked for one.
 
-Write in the style of simplified technical English.
+Apply the plain words guidance above.
 
-- Put one idea in a sentence and keep a sentence under about 20 words.
-- Name who acts, and use the active voice.
-- Use one word for one thing: the project's glossary terms, and the names the conversation already used.
-- Spell out every abbreviation and ID. Drop the internal labels the reply used, such as finding numbers.
-- Leave out headings, numbering, icons, tables and evidence. The original reply still holds them.
+- Aim for about 20 words or fewer per sentence. Split a longer sentence only when it helps.
+- Explain unfamiliar abbreviations. Keep identifiers the reader needs. Drop internal labels such as finding numbers.
+- Use plain text for a short restatement. Keep any evidence that changes the decision.
 - Stay under about 120 words before the closing question, even when the original was dense. Add no fact the original did not hold, and correct a fact that was wrong.
 
 ## Verification
@@ -69,11 +70,11 @@ For a restated reply, compare it with the original: the same facts and decision,
 
 Give the parts in this order and stop when the question is answered.
 
-1. **In one breath.** Two sentences at most: what the feature does and for whom, in words a ten-year-old would follow.
+1. **Summary.** Two sentences at most: what the feature does and for whom, in words a ten-year-old would follow.
 2. **The big picture.** One diagram of the whole path.
 3. **Step by step.** The stops in runtime order. Each has a heading that says what happens, one or two plain sentences, a snippet and the line that says what to look at.
 4. **Why it is built this way.** The design in a few sentences: which part owns what, and the recorded reasons.
-5. **What can go wrong.** One or two paths off the main road, such as an empty input or a failed request, each with its location.
-6. **In short.** Three bullets at most that repeat the path in plain words.
+5. **What can go wrong.** One or two exceptions, such as an empty input or a failed request, each with its location.
+6. **In short.** Summarize the path in up to three short bullets. Leave out details the reader already has.
 
 Match the length to the code. For a single function or a file under about fifty lines, give parts 1 to 3 with three stops at most, explain only the terms the reader needs for those stops, and stay under 300 words outside diagrams and snippets. End with the stops the reader can ask to go deeper into, by name.

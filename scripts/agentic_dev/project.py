@@ -259,6 +259,8 @@ def verification(root):
         try:
             same = (row['head'], row['state']) == now and not row.get('changed')
             verdict = 'passed' if row['exit'] == 0 else f"failed with exit {int(row['exit'])}"
+            if row.get('zero_tests') and row['exit'] == 0:
+                verdict = 'blocked (zero tests)'
             lines.append(f"{'current' if same else 'stale'}: {verdict} at {str(row['head'])[:7]} on "
                          f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(row['when']))}: {redact(str(row['command']))}")
         except (KeyError, TypeError, ValueError, OverflowError, OSError):

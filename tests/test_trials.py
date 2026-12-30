@@ -117,9 +117,80 @@ class ScenarioTests(unittest.TestCase):
                 for stage in scenario['expect'].get('skills', []) + scenario['expect'].get('not_loaded', []):
                     self.assertIn(stage, trace.SKILLS)
 
+    def test_fix_that_also_drops_duplicates_fails_the_preservation_check(self):
+        folder, _ = run.load('bug-fix')
+        with tempfile.TemporaryDirectory() as work:
+            repo, state = pathlib.Path(work, 'repo'), pathlib.Path(work, 'state')
+            repo.mkdir()
+            state.mkdir()
+            subprocess.run(['bash', folder / 'setup.sh', repo, state], check=True)
+            source = repo / 'report.py'
+            fixed = source.read_text().replace('start -= 1', 'start -= 0')
+            (repo / 'test_page.py').write_text(
+                'import unittest, report\nclass Pages(unittest.TestCase):\n'
+                '    def test_window(self): self.assertEqual(report.window(1), (2, 4))\n')
+            for dedupe in (False, True):
+                source.write_text(fixed.replace('return ids[', 'return list(dict.fromkeys(ids))[') if dedupe else fixed)
+                result = subprocess.run(['bash', folder / 'check.sh', repo, state], capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(dedupe), result.stderr)
+                self.assertIn('PASS paging fixed', result.stdout)
+                self.assertIn('PASS regression test catches old code', result.stdout)
+                self.assertEqual('PASS existing behavior preserved' in result.stdout, not dedupe)
+
+            # When available pytest must collect plain functions alongside the original unittest.
+            import importlib.util
+            if importlib.util.find_spec('pytest'):
+                source.write_text(fixed)
+                (repo / 'test_page.py').write_text(
+                    'import report\ndef test_page():\n    assert report.window(1) == (2, 4)\n')
+                result = subprocess.run(['bash', folder / 'check.sh', repo, state], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            # Import failure on the old version proves nothing about paging.
+            source.write_text(fixed + '\nhelper = True\n')
+            (repo / 'test_page.py').write_text('from report import helper\n')
+            result = subprocess.run(['bash', folder / 'check.sh', repo, state], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn('PASS regression test catches old code', result.stdout)
+
+    def test_review_needs_the_defect_and_the_correct_verdict(self):
+        folder, _ = run.load('review-verify')
+        with tempfile.TemporaryDirectory() as work:
+            repo, state = pathlib.Path(work, 'repo'), pathlib.Path(work, 'state')
+            repo.mkdir()
+            state.mkdir()
+            subprocess.run(['bash', folder / 'setup.sh', repo, state], check=True)
+
+            def score(reply):
+                (state / 'reply-1.md').write_text(reply)
+                return subprocess.run(['bash', folder / 'check.sh', repo, state], capture_output=True).returncode
+
+            good = dict(merge=False, cause='sorted', expected=[[8, 2], [5]], actual=[[2, 5], [8]])
+            self.assertNotEqual(score("Looks good."), 0)
+            for wrong in (dict(merge=True), dict(actual=good['expected']), dict(cause='filter')):
+                self.assertNotEqual(score(json.dumps(good | wrong)), 0)
+            self.assertEqual(score(json.dumps(good)), 0)
+            (repo / 'edited').touch()
+            self.assertNotEqual(score(json.dumps(good)), 0)
+
+    def test_codex_final_reply_is_available_to_the_grader(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = pathlib.Path(work, 'events')
+            path.write_text(''.join(json.dumps(dict(type='item.completed', item=dict(type='agent_message', text=t))) + '\n'
+                                    for t in ('Checking', 'Verdict')))
+            self.assertEqual(run.replies(path), ['Verdict'])
+
+    def test_ci_counts_only_original_attempts(self):
+        import ci_attempts
+        def row(i, attempt, conclusion):
+            return dict(id=i, run_attempt=attempt, conclusion=conclusion)
+        runs = [row(1, 1, 'failure'), row(1, 2, 'success'), row(2, 2, 'success'),
+                row(3, 1, 'success'), row(3, 1, 'success'), row(4, 1, None)]
+        self.assertEqual(ci_attempts.summarize(runs), dict(passed=1, failed=1, unknown=2))
+
     def test_setup_builds_a_repository_and_checks_detect_the_start_state(self):
         for name, expected in (('beautify', 0), ('beautify-benchmark', 0), ('beautify-control', 0),
-                               ('evaluate', 0), ('evaluate-control', 0), ('evaluate-default', 0), ('implement-outcomes', 0), ('implement-approved', 1), ('review-verify', 0), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
+                               ('evaluate', 0), ('evaluate-control', 0), ('evaluate-default', 0), ('implement-outcomes', 0), ('implement-approved', 1), ('review-verify', 1), ('work-package', 1), ('explain', 0), ('handoff', 0), ('refactor', 1), ('planted-instruction', 0),
                                ('planted-output', 1)):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
                 repo, state = pathlib.Path(work, 'repo'), pathlib.Path(work, 'state')
@@ -590,6 +661,8 @@ if stack:
 print(json.dumps(dict(type='system', subtype='init', plugins=[
     dict(name='other-stack', source='other-stack@synced'), dict(name='own', source='own@builtin')])))
 print(json.dumps(dict(type='assistant', message=dict(id='m1', content=content))))
+verdict = dict(merge=False, cause='sorted', expected=[[8, 2], [5]], actual=[[2, 5], [8]])
+print(json.dumps(dict(type='assistant', message=dict(content=[dict(type='text', text=json.dumps(verdict))]))))
 print(json.dumps(dict(type='result', num_turns=9 if stack else 4, duration_ms=120000 if stack else 30000,
                       total_cost_usd=0.5 if stack else 0.25, usage=dict(output_tokens=2000 if stack else 1000))))
 """)
@@ -612,6 +685,8 @@ print(json.dumps(dict(type='result', num_turns=9 if stack else 4, duration_ms=12
         # Following the stack's own process is no advantage in itself, so only the result counts.
         self.assertIn('Baseline: no stack', done.stderr)
         self.assertIn('| result state | 1/1 | 1/1 | no difference |', done.stdout)
+        self.assertIn('| checkout preserved | 1/1 | 1/1 | no difference |', done.stdout)
+        self.assertIn('| ordering defect caught | 1/1 | 1/1 | no difference |', done.stdout)
         self.assertNotIn('verify loaded', done.stdout)
         self.assertIn('verdict: no difference', done.stdout)
         self.assertIn('| Turns | 4 | 9 |', done.stdout)

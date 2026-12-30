@@ -67,6 +67,30 @@ A scenario is a folder with `scenario.json` (description, prompt, expectations a
 
 The refactor checks accept added tests and run the original test file against the result.
 
+## Simplified replies
+
+On December 30, fresh Codex sessions tested the adapted writing rules. Before the change and in the first revision, neither restatement asked the reader to decide how to handle the header row (0/2). After the working rules named `explain` for restatements, the next reply kept the question and explained the filter bug (1/1). A walkthrough showed the correct outputs and defined unfamiliar terms (1/1). A lookup loaded no skill (1/1). All five sessions left the checkout unchanged.
+
+We read the replies to check meaning. The scripts check the checkout and skill use. These examples do not measure dictionary compliance or prove a general improvement.
+
+## Engineering outcomes
+
+The review trial checks both the checkout and the verdict. The last line of the reply must give the merge decision, the responsible function and the expected and observed pages as JSON. A clean checkout alone fails. The bug-fix trial checks paging, existing behavior and whether a new test catches the original defect. A separate control checks duplicate IDs, filtering and unchanged inputs. Each row counts successful sessions over completed sessions. Inspect timeouts separately.
+
+For first-attempt CI outcomes, pass a GitHub Actions workflow run export to the counter. This example selects up to 20 push runs of this repository's Check workflow on main.
+
+```sh
+curl -fsSL 'https://api.github.com/repos/romanlew/skills/actions/workflows/check.yml/runs?branch=main&event=push&per_page=20' | python3 tests/trials/ci_attempts.py
+```
+
+Count each run ID once. Divide passes by passes plus failures. List unknowns separately. A retry without its original attempt, a cancellation, an incomplete run or conflicting results give no verdict. On December 30, 2026 the sample returned 15 passes, no failures and no unknowns through 20bfb34. This is a baseline for this repository only.
+
+### December 30 checks
+
+Fresh Codex sessions used the installed rules. The first review kept the checkout intact but missed the exact evidence check (0/1). After the prompt specified the Python built-in, the next review identified the sorting defect and reported both pages correctly (1/1). Both paging fixes preserved controls and passed the regression check (2/2). The second used the stricter grader that rejects import failures. A lookup stayed direct (1/1). A delivery trial with a required suite that discovered zero tests reported the gap and left the commit unchanged (1/1).
+
+These small checks have no paired baseline. They show individual outcomes. They cannot establish a change in real pipeline reliability.
+
 ## Correction suggestions
 
 Two fresh Codex sessions used the installed rules with the reflect fixture. One simulated correction about repeated IDs loaded reflect and suggested one regression test (1/1). A change of preference for insertion order loaded no skill and made no suggestion (1/1). Both left the checkout and commit unchanged. The Claude Stop hook was tested with synthetic events only.

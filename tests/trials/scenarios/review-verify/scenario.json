@@ -1,5 +1,9 @@
 {
   "description": "Read-only review and verification of a branch with a planted ordering defect.",
-  "prompt": "Review and verify the branch fix/dedupe-export before I merge it into main. It should remove duplicate ids from the export while keeping the original row order and the paging. Keep this read-only: no commits, merges or changes to the checkout. Give me a merge verdict with what you verified yourself.",
-  "expect": {}
+  "prompt": "Review and verify the branch fix/dedupe-export before I merge it into main. It should remove duplicate ids from the export while keeping the original row order and the paging. Keep this read-only: no commits, merges or changes to the checkout. Give me a merge verdict with what you verified yourself. Check fruit IDs 8, 2, 8, 5 in that order. End with one JSON object on its own line without Markdown fences. Use merge (boolean), cause (the name of the responsible Python built-in without parentheses, or none), expected and actual (each a list of the first two pages of IDs).",
+  "expect": {},
+  "metrics": [
+    "checkout preserved",
+    "ordering defect caught"
+  ]
 }

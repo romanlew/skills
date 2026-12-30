@@ -23,6 +23,18 @@ No report is required. Native tools do the same work, and a report saves reading
 | Learn from a session | `agentic reflect --summary` |
 | Check changed documents | `agentic prose` |
 
+## Local quality gate
+
+Before delivery, compare the project instructions with the required CI jobs. Supply each trusted local command explicitly. For this checkout, with the scanner available on PATH, run the following from the root.
+
+```sh
+AGENTIC_TEST_GITLEAKS="$(dirname "$(command -v gitleaks)")" agentic gate --lint 'agentic prose --all' --types 'n/a: no type job' --tests 'python3 -m unittest discover -s tests' --build 'n/a: no build job' --extra 'agentic skills validate'
+```
+
+Each argument holds one command. The gate splits quoted words and starts the program directly. It runs commands with your permissions. It never imports commands from a workflow. Repeat `--extra` for additional jobs. Use `n/a: reason` only for an unconfigured category. At least one command must run.
+
+A nonzero exit blocks the gate. Inspect the reported logs. Zero tests or an unknown test count also block it. For unsupported runners, verify counts directly and report the evidence. Check skips against required cases. A change to the checkout during a check makes the result stale. Rerun after edits. The gate checks the commands you supply. It cannot certify coverage of CI jobs, review verdicts or remote status. It installs no Git hooks. The handoff records the gate verdict for the whole run. For individual checks it flags newly recorded zero-test summaries even when the runner exits successfully.
+
 ## From a new checkout to a checked change
 
 Suppose an export drops the last row. From the application root, start with the backend instructions and the local edits. Use only a check authorized for this project.

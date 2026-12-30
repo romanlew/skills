@@ -216,6 +216,11 @@ cp "{archive}" "$2"
         for phrase in (b'# Working rules', b'only when asked', b'Ask before you read a stored credential', b'secrets --staged` before a commit',
                        b'Load a skill when the user names it'):
             self.assertIn(phrase, before)
+        for page in (self.codex, self.claude):
+            text = page.read_text()
+            for phrase in ('adapted ASD-STE100', 'progress updates', 'one idea per sentence',
+                           'one action per step', 'active voice', 'Preserve exact names, quotes and output', '150 words'):
+                self.assertIn(phrase, text)
         self.assertNotIn(b'](DELEGATION.md)', before)  # A relative link leads nowhere from another project.
         self.assertIn('agentic', self.claude.read_text())
         self.codex.write_bytes(before + b'After\r\n')

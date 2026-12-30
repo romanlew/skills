@@ -163,6 +163,62 @@ class AgenticTests(unittest.TestCase):
         self.assertEqual(data['exit'], code)
         return data
 
+    def test_gate_sees_changes_outside_the_invocation_folder(self):
+        self.repo()
+        sub = self.root / 'sub'
+        sub.mkdir()
+        (self.root / 'other').write_text('before')
+        done = subprocess.run([self.cli, 'gate', '--lint', 'git diff --check', '--types', 'n/a: no types',
+                               '--tests', 'n/a: no tests', '--build', 'python3 -c \'open("../other","w").write("after")\''],
+                              cwd=sub, env=self.env, capture_output=True, text=True)
+        self.assertIn('verdict: stale', done.stdout)
+
+    def test_handoff_does_not_pass_zero_tests(self):
+        self.repo()
+        for summary in ('Ran 0 tests in 0s', '0 passed in 0.1s', 'No tests found, exiting with code 0',
+                        'Ran 1 test in 0s\nOK (skipped=1)'):
+            with self.subTest(summary=summary):
+                self.check_run(f'print({summary!r})')
+                self.assertIn('current: blocked (zero tests)', self.report('handoff')['verification'][0])
+
+    def test_gate_requires_evidence_for_the_final_checkout(self):
+        self.repo()
+        common = ['gate', '--lint', 'git diff --check', '--types', 'n/a: no type checker',
+                  '--build', 'n/a: interpreted project']
+        self.run_cli(*common, code=2)
+        tests = 'python3 -B -m unittest'
+        self.assertIn('zero', self.run_cli(*common, '--tests', tests, code=1))
+        self.assertNotIn('current: passed', str(self.report('handoff')['verification']))
+        (self.root / 'test_example.py').write_text(
+            'import unittest\nclass Example(unittest.TestCase):\n    def test_one(self): pass\n')
+        self.assertEqual(self.report(*common, '--tests', tests)['verdict'], 'pass')
+        self.assertIn('blocked', self.run_cli(*common, '--tests', 'git status', code=1))
+        self.assertIn('failed', self.run_cli(*common, '--tests', tests, '--extra', 'git invalid-command', code=1))
+        self.assertIn('stale', self.run_cli(*common, '--tests', tests, '--extra', 'touch new-file', code=1))
+
+    def test_gate_does_not_accept_a_masked_test_failure(self):
+        self.repo()
+        for summary in ('Ran 2 tests in 0s\nFAILED (failures=1)', '1 failed, 1 passed in 0.1s',
+                        'Ran 2 tests in 0s\nOK (skipped=2)'):
+            (self.root / 'summary').write_text(summary)
+            with self.subTest(summary=summary):
+                result = self.report('gate', '--lint', 'git diff --check', '--types', 'n/a: no types',
+                                     '--tests', 'cat summary', '--build', 'n/a: no build', code=1)
+                self.assertIn(result['verdict'], ('failed', 'blocked'))
+
+    def test_large_untracked_files_and_link_changes_invalidate_gate(self):
+        self.repo()
+        large = self.root / 'large'
+        large.write_bytes(b'a' * 1_000_000)
+        link = self.root / 'link'
+        link.symlink_to('large')
+        for script in ("open('large','wb').write(b'b'*1000000)",
+                       "import os; os.unlink('link'); os.symlink('old file','link')"):
+            with self.subTest(script=script):
+                result = self.report('gate', '--lint', 'git diff --check', '--types', 'n/a: no types',
+                                     '--tests', 'n/a: no tests', '--build', f'python3 -c "{script}"', code=1)
+                self.assertEqual(result['verdict'], 'stale')
+
     def test_checks(self):
         data = self.check_run("print('FAIL: important token=hidden'); print('noise\\n'*5000); exit(7)", 7)
         self.assertIn('important', str(data))

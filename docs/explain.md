@@ -4,7 +4,7 @@
 
 Use this when you want to understand how existing code works. The agent follows one real example through the running code and explains each step in simple words, with a diagram and short snippets. It changes nothing. To find out why a result is wrong, ask for the cause. Use [debug](debug.md) for that.
 
-The same skill restates a reply that did not land. Say "wait what", "bro" or "say that simpler" right after it. The agent gives one sentence of context, then the point in short plain sentences with every abbreviation spelled out, and ends with the decision you own. It adds no new facts and does no new work.
+Ask "Can you say that more simply?" to restate a reply. The agent explains unfamiliar terms and keeps the original facts, limits and decision. It adds no new work. The [writing standard](../WRITING.md#how-we-adapt-asd-ste100) explains how we adapt ASD-STE100.
 
 > Explain how the CSV export works. I have never seen this code.
 
@@ -45,15 +45,15 @@ A step stays in the explanation when the feature would stop working without it. 
 
 The example below is illustrative. It explains the export function of the [report fixture](../tests/scenarios/report/report.py).
 
-**In one breath.** The export gives you the ID numbers of all rows of one kind, two at a time, like dealing cards from a sorted pile.
+**Summary.** Each row has an identifying number (ID). The export returns up to two matching IDs per page in their original order.
 
 **The big picture.**
 
 ```text
   all rows          only fruit rows        one page of two
  ┌──────────┐ rows ┌──────────────┐  ids  ┌──────────────┐
- │ the list │ ───→ │ keep one     │ ───→  │ cut out the  │ ───→ [8, 1]
- │ you pass │      │ kind         │       │ asked page   │
+ │ the list │ ───→ │ keep one     │ ───→  │ select the   │ ───→ [8, 1]
+ │ you pass │      │ kind         │       │ given page   │
  └──────────┘      └──────────────┘       └──────────────┘
    `rows`            `category`              `page`
 ```
@@ -65,26 +65,26 @@ The example below is illustrative. It explains the export function of the [repor
 ids = [row_id for row_id, group in rows if group == category]
 ```
 
-Look at `group == category`: a row with another kind is dropped here and never comes back.
+The comparison `group == category` selects rows of the requested kind.
 
-**Step 2 · Cut out one page.** A page holds two IDs. Page 0 is the first two, page 1 the next two.
+**Step 2 · Select a page.** Page 0 contains the first two matching IDs. Page 1 contains the next two, if available.
 
 ```python
 # report.py:3
 return ids[page * 2:page * 2 + 2]
 ```
 
-Look at `page * 2`: it is the place in the list where the page starts.
+The expression `page * 2` gives the starting position.
 
-**Why it is built this way.** Filtering comes before paging, so a page is always full of rows you asked for. The code does not record why a page holds two IDs.
+**Why it works.** The function filters rows before it selects a page. Other kinds of rows take no space on that page. The code gives no reason for the page size.
 
 **What can go wrong.** A page past the end gives an empty list and no error (`report.py:3`).
 
 **In short.**
 
-- Take all rows.
-- Keep the IDs of one kind.
-- Hand back two of them, chosen by the page number.
+- Select rows of the requested kind.
+- Keep the IDs in their original order.
+- Return the requested page.
 
 ## How the agent keeps it true
 

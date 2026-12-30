@@ -2,7 +2,17 @@
 
 This standard covers text that stays: documentation, a README, a guide, a commit message, a request description, a skill and an instruction file. Replies in a conversation follow the [working rules](RULES.md). A project's own style guide comes first. Use this one where the project has none.
 
-Write so that a tired reader understands on the first read.
+## How we adapt ASD-STE100
+
+Use an adaptation of [ASD-STE100](https://www.asd-ste100.org/about_STE.html) for user communication and project writing. The [reply rules](RULES.md#replies) also apply to progress updates, questions and explanations. Keep the requested language, tone and format. The adaptation allows everyday words and project terms. It does not certify compliance with the full standard or its dictionary.
+
+- Start an update with what changed. State the next action if it matters to the reader.
+- Ask one question per decision. Say what each choice changes. Give your recommendation.
+- For an explanation, show what happens to one example. Define a new term where the reader first needs it.
+- In a procedure, give one action per step. Put the condition first. Tell the reader how to check the result.
+- Keep facts, uncertainty and limits intact. Copy names, commands, quotations and exact output unchanged. Explain them separately.
+
+For example, replace "Validation of the candidate is pending" with "The tests are still running" only if the tests have started. If the test status is unknown, say "I could not check the test status."
 
 ## Give each document one job
 
@@ -17,10 +27,10 @@ Decide what the reader came to do, then keep the document to that job. Link to t
 
 A README answers three questions in order: what this is, how to start and where the rest lives.
 
-## Write sentences that load once
+## Write for the first reading
 
 - Put one idea in a sentence. Split a sentence the reader has to read twice.
-- Name who acts. Use the passive only when the actor is unknown or beside the point.
+- Prefer active voice. Name who acts. Use the passive only when the actor is unknown or beside the point.
 - Put the condition before the instruction: "If the scan stops, remove the value" and not the reverse.
 - Write an instruction as a command, one per sentence, in the order the reader performs them.
 - Use the real name of the command, file, flag or field. Put it in code font.

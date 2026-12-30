@@ -21,7 +21,7 @@ Your answer determines whether the app saves a list of results or the search its
 | **[Entire stack](#entire-stack)** (recommended) | The working rules, all skills and the `agentic` CLI |
 | **[Only the skills](#only-the-skills)** | The skills you pick, without the working rules |
 
-Every session reads the [working rules](RULES.md). They say how the agent reports to you, how it handles bugs, cleanups and stored data, and what it never does without asking.
+With the full stack, every session reads the [working rules](RULES.md). Replies, questions, updates and guides use [adapted Simplified Technical English](WRITING.md#how-we-adapt-asd-ste100). You can still request another language or format.
 
 ### Entire stack
 
@@ -47,7 +47,7 @@ Start a fresh session in your project and try the prompt above. For one project 
 
 ## What it does for you
 
-Ask for a feature or fix in your own words. The working rules select the engineering skills and require review and verification after code changes.
+Ask for a feature or fix in your own words. The working rules select the engineering skills and require separate correctness and standards reviews and [local check results](docs/cli.md#local-quality-gate) after code changes.
 
 | Skill | Try this |
 |---|---|

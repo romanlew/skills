@@ -184,13 +184,21 @@ def effort(transcript):
 
 
 def replies(transcript):
-    """What the user read at the end of each turn of a Claude Code session.
+    """Final replies for Claude Code and single-turn Codex trials.
 
     A Stop hook can ask for one more message, and then the reply consists of both.
     """
     turns, closed, last = [], [], ''
     with transcript.open(errors='replace') as lines:
         for row in trace.json_lines(lines):
+            if row.get('type') == 'item.completed' and isinstance(row.get('item'), dict):
+                if row['item'].get('type') == 'agent_message':
+                    last = row['item'].get('text') or ''
+                continue
+            if row.get('type') == 'turn.completed':
+                turns.append(last.strip())
+                last = ''
+                continue
             content = (row.get('message') or {}).get('content') if row.get('type') in ('assistant', 'user') else None
             blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
             text = '\n'.join(block['text'] for block in blocks if block.get('type') == 'text' and block.get('text'))
@@ -201,6 +209,8 @@ def replies(transcript):
             elif row.get('type') == 'result':
                 turns.append('\n\n'.join(closed + [last]).strip() or str(row.get('result') or ''))
                 closed, last = [], ''
+    if last and not turns:
+        turns.append(last.strip())
     return turns
 
 
@@ -304,7 +314,10 @@ def one(name, harness, model, timeout, keep, index, env=None, arm=''):
                 (state / f'reply-{number}.md').write_text(text)
             check = subprocess.run(['bash', str(folder / 'check.sh'), str(repo), str(state)],
                                    capture_output=True, text=True)
-            row['checks'][OUTCOME] = check.returncode == 0
+            for metric in scenario.get('metrics', []):
+                row['checks'][metric] = f'PASS {metric}' in check.stdout.splitlines()
+            row['checks'][OUTCOME] = check.returncode == 0 and all(
+                row['checks'][metric] for metric in scenario.get('metrics', []))
             row['state'] = (check.stdout + check.stderr).strip()[-400:]
     except (OSError, subprocess.CalledProcessError) as error:
         row['error'] = f'{type(error).__name__}: {error}'
@@ -368,8 +381,9 @@ def run(args):
         before = [row for (arm, _, _), row in zip(jobs, done) if arm == 'baseline-']
         after = [row for (arm, _, _), row in zip(jobs, done) if arm == 'candidate-']
         if args.baseline == NO_STACK:
+            outcomes = {OUTCOME, *load(args.scenario)[1].get('metrics', [])}
             for row in done:
-                row['checks'] = {name: value for name, value in row.get('checks', {}).items() if name == OUTCOME}
+                row['checks'] = {name: value for name, value in row.get('checks', {}).items() if name in outcomes}
         text, verdict = compare(before, after, args.min_gain)
         if args.json:
             print(json.dumps(dict(baseline=commit or NO_STACK, min_gain=args.min_gain, verdict=verdict,
